@@ -43,6 +43,8 @@
     body {
       margin: 0;
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       font-family: var(--font-sans);
       color: var(--text-main);
       background:
@@ -63,6 +65,10 @@
       max-width: 1200px;
       margin: 0 auto;
       padding: 0 16px;
+    }
+
+    main.container {
+      flex: 1;
     }
 
     /* =====================================================================
@@ -560,6 +566,31 @@
       white-space: pre;
     }
 
+    /* =====================================================================
+       FOOTER / COPYRIGHT
+       ===================================================================== */
+    .site-footer {
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(7, 11, 20, 0.72);
+      padding: 20px 0;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      margin-top: auto;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .footer-inner strong {
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+
     .toast {
       position: fixed;
       bottom: 20px;
@@ -853,13 +884,25 @@
     </section>
   </main>
 
-  <!-- 5. MODAL PRATINJAU 3D CEPAT -->
+  <!-- 5. FOOTER / COPYRIGHT -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>&copy; <span id="current-year">2026</span> asgetaravia-astuhariani</strong> &bull; TKJLab 3D Portal
+      </div>
+      <div>
+        Lisensi CC BY-NC 4.0 &bull; Edukasi SMK TKJ
+      </div>
+    </div>
+  </footer>
+
+  <!-- 6. MODAL PRATINJAU 3D CEPAT -->
   <div id="preview-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-dialog">
       <div class="modal-header">
         <div>
           <h3 id="modal-title" class="modal-title">Pratinjau 3D</h3>
-          <p id="modal-sub" class="modal-sub">Mini preview Three.js (lokal &amp; fallback aman)</p>
+          <p id="modal-sub" class="modal-sub">Mini preview Three.js (lokal/CDN dengan fallback aman)</p>
         </div>
         <button id="btn-close-modal" class="btn-close" type="button" aria-label="Tutup pratinjau">&times;</button>
       </div>
@@ -873,7 +916,7 @@
       </div>
 
       <div class="modal-footer">
-        <span class="modal-hint">Visualisasi skematik mini — klik "Buka Lab" untuk kontrol penuh.</span>
+        <span class="modal-hint">Visualisasi skematik mini — klik "Buka Lab" untuk kontrol penuh di tab baru.</span>
         <div class="modal-actions">
           <button id="btn-modal-close-alt" class="btn btn-secondary" type="button">Tutup</button>
           <a id="btn-modal-open" class="btn btn-primary" href="rack-server/index.html" target="_blank" rel="noopener noreferrer">Buka Lab</a>
@@ -1080,7 +1123,8 @@
     document.getElementById('btn-copy-manifest').addEventListener('click', () => {
       const manifest = {
         portal: 'TKJLab 3D Portal',
-        version: '1.0.1',
+        version: '1.0.2',
+        author: 'asgetaravia-astuhariani',
         offlineLibraryPath: './libs/three/three.module.js',
         labs: LABS.map(({ id, title, category, level, jp, href }) => ({
           id, title, category, level, jp, href
@@ -1236,6 +1280,10 @@
       if (lab) openModal(lab);
     });
 
+    modalOpen.addEventListener('click', () => {
+      closeModal();
+    });
+
     document.getElementById('btn-close-modal').addEventListener('click', closeModal);
     document.getElementById('btn-modal-close-alt').addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
@@ -1245,19 +1293,11 @@
       if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
     });
 
+    // Tahun copyright otomatis
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+
     // Render awal
     renderLabs();
   </script>
-  modalOpen.addEventListener('click', () => {
-  closeModal();
-});
-<footer class="site-footer">
-      <div>
-        <strong>&copy; 2026 Asgetaravia-Astuhariani</strong> &bull; TKJLab 3D Portal
-      </div>
-      <div>
-        Lisensi CC BY-NC 4.0 &bull; Edukasi SMK TKJ
-      </div>
-    </footer>
 </body>
 </html>
