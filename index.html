@@ -472,7 +472,7 @@
        LKPD & LOCAL HOSTING GUIDE
        ===================================================================== */
     .guide-section {
-      padding: 12px 0 36px;
+      padding: 12px 0 64px;
     }
 
     .guide-box {
@@ -540,6 +540,12 @@
       margin-top: 6px;
     }
 
+    .guide-card code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #7dd3fc;
+    }
+
     pre.code-block {
       margin: 14px 0 0;
       padding: 14px;
@@ -552,32 +558,6 @@
       line-height: 1.55;
       overflow-x: auto;
       white-space: pre;
-    }
-
-    /* =====================================================================
-       FOOTER & COPYRIGHT
-       ===================================================================== */
-    .site-footer {
-      padding: 18px 0 40px;
-      border-top: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      font-size: 12.5px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .site-footer strong {
-      color: var(--text-soft);
-      font-weight: 700;
-    }
-
-    @media print {
-      .site-footer {
-        display: none;
-      }
     }
 
     .toast {
@@ -770,7 +750,7 @@
           <h2 class="hero-title">Eksplorasi Laboratorium <span>TKJ 3D</span> dalam Satu Portal</h2>
           <p class="hero-desc">
             Pilih modul praktik interaktif untuk inspeksi rack server, pengkabelan terstruktur, topologi jaringan,
-            perakitan komputer, jalur fiber optic FTTH, hingga simulasi troubleshooting.
+            perakitan PC, jalur fiber optic FTTH, hingga simulasi troubleshooting.
           </p>
           <div class="metrics-row">
             <div class="metric-chip"><strong>6</strong> Modul Lab 3D</div>
@@ -791,7 +771,7 @@
               id="search-input"
               class="search-input"
               type="search"
-              placeholder="Cari lab 3D (contoh: perakitan komputer, rack, UTP, FTTH)..."
+              placeholder="Cari lab 3D (contoh: rack, UTP, FTTH, PC, troubleshooting)..."
               aria-label="Cari lab 3D"
             />
           </div>
@@ -832,12 +812,16 @@
 
         <div class="guide-grid">
           <div class="guide-card">
-            <h3>Struktur Folder Offline (./libs/three/)</h3>
+            <h3>Struktur Folder Aktif (Sesuai Direktori)</h3>
             <ul>
               <li><code>index.html</code> — Portal hub utama ini.</li>
-              <li><code>perakitan-komputer-3d/index.html</code> — Lab Perakitan Komputer 3D.</li>
-              <li><code>libs/three/three.module.js</code> — Modul inti Three.js lokal.</li>
-              <li><code>libs/three/jsm/controls/OrbitControls.js</code> — Kontrol kamera orbit.</li>
+              <li><code>rack-server/index.html</code> — Lab Rack Server 19" 3D.</li>
+              <li><code>crimping-utp-3d/index.html</code> — Lab Crimping UTP &amp; LAN Tester.</li>
+              <li><code>topologi-lab-3d/index.html</code> — Lab Topologi Ruang Lab.</li>
+              <li><code>perakitan-komputer-3d/index.html</code> — Lab Perakitan PC (Exploded View).</li>
+              <li><code>ftth-opm-3d/index.html</code> — Lab Jalur FTTH &amp; OPM.</li>
+              <li><code>troubleshooting-rack/index.html</code> — Lab Troubleshooting Rack.</li>
+              <li><code>libs/three/three.module.js</code> — (Opsional) Modul Three.js lokal untuk offline penuh.</li>
             </ul>
           </div>
           <div class="guide-card">
@@ -867,25 +851,15 @@
 }</pre>
       </div>
     </section>
-
-    <!-- 5. FOOTER & COPYRIGHT -->
-    <footer class="site-footer">
-      <div>
-        <strong>&copy; 2026 Asgetaravia-Astuhariani</strong> &bull; TKJLab 3D Portal
-      </div>
-      <div>
-        Lisensi CC BY-NC 4.0 &bull; Edukasi SMK TKJ
-      </div>
-    </footer>
   </main>
 
-  <!-- 6. MODAL PRATINJAU 3D CEPAT -->
+  <!-- 5. MODAL PRATINJAU 3D CEPAT -->
   <div id="preview-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-dialog">
       <div class="modal-header">
         <div>
           <h3 id="modal-title" class="modal-title">Pratinjau 3D</h3>
-          <p id="modal-sub" class="modal-sub">Mini preview Three.js (CDN dengan fallback aman)</p>
+          <p id="modal-sub" class="modal-sub">Mini preview Three.js (lokal &amp; fallback aman)</p>
         </div>
         <button id="btn-close-modal" class="btn-close" type="button" aria-label="Tutup pratinjau">&times;</button>
       </div>
@@ -902,7 +876,7 @@
         <span class="modal-hint">Visualisasi skematik mini — klik "Buka Lab" untuk kontrol penuh.</span>
         <div class="modal-actions">
           <button id="btn-modal-close-alt" class="btn btn-secondary" type="button">Tutup</button>
-          <a id="btn-modal-open" class="btn btn-primary" href="perakitan-komputer-3d/">Buka Lab</a>
+          <a id="btn-modal-open" class="btn btn-primary" href="rack-server/index.html">Buka Lab</a>
         </div>
       </div>
     </div>
@@ -912,20 +886,20 @@
 
   <script>
     // =====================================================================
-    // DATA 6 LAB 3D
+    // DATA 6 LAB 3D (DISESUAIKAN DENGAN NAMA FOLDER AKTUAL)
     // =====================================================================
     const LABS = [
       {
-        id: 'perakitan-komputer',
-        title: 'Perakitan Komputer 3D',
-        category: 'hardware',
-        categoryLabel: 'Hardware PC',
-        level: 'X–XI',
+        id: 'rack-server',
+        title: 'Rack Server 19" 3D',
+        category: 'rack',
+        categoryLabel: 'Rack & Server',
+        level: 'XI–XII',
         jp: '2 JP',
-        href: 'perakitan-komputer-3d/',
-        desc: 'Simulasi bongkar-pasang komponen PC secara terurai (Motherboard, CPU, RAM, NVMe, PSU, GPU) lengkap dengan urutan K3/ESD dan cek POST.',
-        tags: ['Exploded View', 'K3/ESD', 'POST'],
-        shape: 'pc',
+        href: 'rack-server/index.html',
+        desc: 'Inspeksi Router Core, Patch Panel, Managed Switch, Server Node, dan UPS lengkap dengan LED dinamis, toggle kabel UTP, serta simulasi ping.',
+        tags: ['19" Rack', 'VLAN', 'Ping'],
+        shape: 'rack',
         accent: 0x22d3ee
       },
       {
@@ -935,7 +909,7 @@
         categoryLabel: 'Pengkabelan & Fiber',
         level: 'X–XI',
         jp: '2 JP',
-        href: 'crimping-utp-3d/',
+        href: 'crimping-utp-3d/index.html',
         desc: 'Latihan urutan warna T568A/T568B pada konektor RJ45, simulasi tekanan tang crimping, dan verifikasi pin 1–8 di LAN Tester.',
         tags: ['T568B', 'RJ45', 'LAN Tester'],
         shape: 'cable',
@@ -948,23 +922,23 @@
         categoryLabel: 'Topologi & Diagnostik',
         level: 'XI–XII',
         jp: '3 JP',
-        href: 'topologi-lab-3d/',
+        href: 'topologi-lab-3d/index.html',
         desc: 'Visualisasi meja siswa, switch akses, router gateway, dan animasi aliran paket ICMP/HTTP antar subnet di ruang praktik.',
         tags: ['Subnetting', 'Packet Flow', 'LAN'],
         shape: 'topology',
         accent: 0x10b981
       },
       {
-        id: 'rack-server',
-        title: 'Rack Server 19" 3D',
-        category: 'rack',
-        categoryLabel: 'Rack & Server',
-        level: 'XI–XII',
+        id: 'pc-exploded',
+        title: 'Inspeksi & Perakitan PC (Exploded View) 3D',
+        category: 'hardware',
+        categoryLabel: 'Hardware PC',
+        level: 'X',
         jp: '2 JP',
-        href: 'rack-server/',
-        desc: 'Inspeksi Router Core, Patch Panel, Managed Switch, Server Node, dan UPS lengkap dengan LED dinamis, toggle kabel UTP, serta simulasi ping.',
-        tags: ['19" Rack', 'VLAN', 'Ping'],
-        shape: 'rack',
+        href: 'perakitan-komputer-3d/index.html',
+        desc: 'Buka komponen casing secara terurai (Motherboard, CPU, RAM, NVMe, PSU, NIC) beserta fungsi hardware dan catatan K3/ESD.',
+        tags: ['Exploded View', 'K3/ESD', 'Hardware'],
+        shape: 'pc',
         accent: 0xf59e0b
       },
       {
@@ -974,7 +948,7 @@
         categoryLabel: 'Pengkabelan & Fiber',
         level: 'XI–XII',
         jp: '2 JP',
-        href: 'ftth-opm-3d/',
+        href: 'ftth-opm-3d/index.html',
         desc: 'Telusuri alur OLT, ODC, ODP, hingga ONT pelanggan, bedakan konektor SC/UPC vs SC/APC, dan pantau estimasi redaman dBm.',
         tags: ['FTTH', 'SC/APC', 'OPM'],
         shape: 'fiber',
@@ -987,7 +961,7 @@
         categoryLabel: 'Topologi & Diagnostik',
         level: 'XII',
         jp: '2 JP',
-        href: 'troubleshooting-rack/',
+        href: 'troubleshooting-rack/index.html',
         desc: 'Skenario gangguan terarah—UPS mati, link uplink terputus, atau host offline—untuk melatih diagnostik sistematis siswa.',
         tags: ['Fault Isolation', 'SLA', 'Audit'],
         shape: 'troubleshoot',
@@ -1106,9 +1080,7 @@
     document.getElementById('btn-copy-manifest').addEventListener('click', () => {
       const manifest = {
         portal: 'TKJLab 3D Portal',
-        version: '1.0.0',
-        copyright: 'Asgetaravia-Astuhariani',
-        license: 'CC BY-NC 4.0',
+        version: '1.0.1',
         offlineLibraryPath: './libs/three/three.module.js',
         labs: LABS.map(({ id, title, category, level, jp, href }) => ({
           id, title, category, level, jp, href
@@ -1123,7 +1095,7 @@
     });
 
     // =====================================================================
-    // MODAL MINI-PREVIEW THREE.JS (VIA CDN + FALLBACK AMAN)
+    // MODAL MINI-PREVIEW THREE.JS (LOKAL -> CDN + FALLBACK AMAN)
     // =====================================================================
     const modal = document.getElementById('preview-modal');
     const modalTitle = document.getElementById('modal-title');
@@ -1133,6 +1105,14 @@
     const fallbackEl = document.getElementById('preview-fallback');
 
     let previewState = null;
+
+    async function loadThreeModule() {
+      try {
+        return await import('./libs/three/three.module.js');
+      } catch (_) {
+        return await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+      }
+    }
 
     async function mountMiniPreview(lab) {
       hostEl.innerHTML = '';
@@ -1144,7 +1124,7 @@
       }
 
       try {
-        const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+        const THREE = await loadThreeModule();
         const width = hostEl.clientWidth || 720;
         const height = hostEl.clientHeight || 340;
 
@@ -1173,7 +1153,12 @@
           const frame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.9, 1.0), darkMat);
           group.add(frame);
           for (let i = -2; i <= 2; i++) {
-            const unit = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 1.05), i === 0 && lab.shape === 'troubleshoot' ? new THREE.MeshStandardMaterial({ color: 0xf43f5e }) : accentMat);
+            const unit = new THREE.Mesh(
+              new THREE.BoxGeometry(0.92, 0.22, 1.05),
+              i === 0 && lab.shape === 'troubleshoot'
+                ? new THREE.MeshStandardMaterial({ color: 0xf43f5e })
+                : accentMat
+            );
             unit.position.y = i * 0.32;
             group.add(unit);
           }
@@ -1207,9 +1192,19 @@
         };
         tick();
 
+        const onResize = () => {
+          const w = hostEl.clientWidth || 720;
+          const h = hostEl.clientHeight || 340;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        };
+        window.addEventListener('resize', onResize);
+
         previewState = {
           cleanup: () => {
             cancelAnimationFrame(rafId);
+            window.removeEventListener('resize', onResize);
             renderer.dispose();
           }
         };
@@ -1245,6 +1240,9 @@
     document.getElementById('btn-modal-close-alt').addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
     });
 
     // Render awal
