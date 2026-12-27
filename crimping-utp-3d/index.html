@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TKJLab 3D — Simulasi Crimping Kabel UTP (RJ45)</title>
+  <title>TKJLab 3D — Simulasi Crimping Kabel UTP (RJ45) — Dua Ujung</title>
   <style>
     :root {
       --bg-dark: #0b1120;
@@ -246,7 +246,7 @@
 
     /* Side Control Panel */
     .side-panel {
-      width: 390px;
+      width: 400px;
       background: var(--bg-panel);
       border-left: 1px solid var(--border);
       display: flex;
@@ -378,12 +378,27 @@
       font-weight: 700;
     }
 
+    /* Strip labels */
+    .strip-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 8px 0 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .strip-label strong {
+      color: #7dd3fc;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+
     /* Wire Ordering Strip */
     .wire-strip {
       display: grid;
       grid-template-columns: repeat(8, 1fr);
       gap: 4px;
-      margin-bottom: 10px;
+      margin-bottom: 4px;
     }
 
     .wire-slot {
@@ -474,6 +489,13 @@
       font-size: 11px;
       color: var(--text-muted);
       z-index: 20;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    footer strong {
+      color: var(--text-main);
+      font-weight: 700;
     }
 
     /* Striped swatches for UI */
@@ -537,7 +559,7 @@
     <div class="brand">
       <div class="brand-icon">3D</div>
       <div>
-        <h1>TKJLab 3D — Simulasi Crimping Kabel UTP (RJ45)</h1>
+        <h1>TKJLab 3D — Simulasi Crimping Kabel UTP (RJ45) • Dua Ujung</h1>
       </div>
     </div>
     <div class="header-badges">
@@ -556,7 +578,8 @@
       <!-- Camera Controls -->
       <div class="cam-controls">
         <button class="cam-btn" id="cam-reset">🔄 Reset View</button>
-        <button class="cam-btn" id="cam-rj45">🔍 Zoom Konektor</button>
+        <button class="cam-btn" id="cam-a">⬅️ Zoom Ujung A</button>
+        <button class="cam-btn" id="cam-b">➡️ Zoom Ujung B</button>
         <button class="cam-btn" id="cam-tester">💡 Lihat LAN Tester</button>
       </div>
 
@@ -591,7 +614,8 @@
         </table>
         <p style="font-size:10px;color:#94a3b8;margin-top:6px;line-height:1.4;">
           <strong>Straight-Through:</strong> Kedua ujung sama (A–A atau B–B).<br/>
-          <strong>Cross-Over:</strong> Ujung satu T568A, ujung lain T568B.
+          <strong>Cross-Over:</strong> Ujung A = T568A, Ujung B = T568B (atau sebaliknya).<br/>
+          <em>Catatan: kabel yang sama harus memakai warna yang sama di kedua ujung — hanya posisi pinnya yang berbeda.</em>
         </p>
       </div>
     </div>
@@ -602,16 +626,20 @@
       <section id="step-1" class="step-card active">
         <div class="step-title">
           <span class="step-num">1</span>
-          <span>Pilih Target Standar &amp; Jenis Kabel</span>
+          <span>Pilih Target Standar (hanya satu)</span>
         </div>
-        <div class="step-desc">Tentukan standar susunan kabel yang akan dirakit pada konektor RJ45.</div>
-        <div class="btn-row" style="margin-bottom:6px;">
-          <button id="std-a" class="btn">T568A</button>
-          <button id="std-b" class="btn selected">T568B</button>
+        <div class="step-desc">
+          Pilih <strong>satu</strong> target standar untuk kabel. Klik salah satu — pilihan lainnya otomatis nonaktif.
         </div>
-        <div class="btn-row">
-          <button id="type-straight" class="btn selected">Straight-Through</button>
-          <button id="type-cross" class="btn">Cross-Over</button>
+        <div class="btn-row" style="margin-bottom:6px;" role="radiogroup" aria-label="Target Standar">
+          <button id="std-a" class="btn" type="button" role="radio" aria-checked="false" data-value="T568A">○ T568A</button>
+          <button id="std-b" class="btn selected" type="button" role="radio" aria-checked="true" data-value="T568B">● T568B</button>
+        </div>
+
+        <div class="step-desc" style="margin-top:8px;margin-bottom:4px;">Jenis Kabel (hanya satu):</div>
+        <div class="btn-row" role="radiogroup" aria-label="Jenis Kabel">
+          <button id="type-straight" class="btn selected" type="button" role="radio" aria-checked="true" data-value="straight">● Straight-Through</button>
+          <button id="type-cross" class="btn" type="button" role="radio" aria-checked="false" data-value="cross">○ Cross-Over</button>
         </div>
       </section>
 
@@ -619,13 +647,25 @@
       <section id="step-2" class="step-card active">
         <div class="step-title">
           <span class="step-num">2</span>
-          <span>Susun 8 Warna Kabel (Pin 1 → 8)</span>
+          <span>Susun 8 Warna Kabel — Ujung A &amp; Ujung B</span>
         </div>
-        <div class="step-desc">Klik <strong>dua kabel</strong> untuk menukar posisinya. Perubahan langsung terlihat pada objek 3D.</div>
-        <div id="wire-strip" class="wire-strip"></div>
-        <div class="btn-row">
-          <button id="btn-shuffle" class="btn">🔀 Acak Urutan</button>
-          <button id="btn-auto-sort" class="btn">✨ Auto-Susun (Bantu)</button>
+        <div class="step-desc">Klik <strong>dua kabel</strong> pada ujung yang sama untuk menukar posisinya. Susunan Ujung A dan Ujung B bisa berbeda (untuk Cross-Over).</div>
+
+        <div class="strip-label">
+          <span>⬅️ Ujung A (Kiri)</span>
+          <span>Target: <strong id="label-target-a">T568B</strong></span>
+        </div>
+        <div id="wire-strip-a" class="wire-strip"></div>
+
+        <div class="strip-label">
+          <span>➡️ Ujung B (Kanan)</span>
+          <span>Target: <strong id="label-target-b">T568B</strong></span>
+        </div>
+        <div id="wire-strip-b" class="wire-strip"></div>
+
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-shuffle" class="btn">🔀 Acak Kedua Ujung</button>
+          <button id="btn-auto-sort" class="btn">✨ Auto-Susun</button>
         </div>
       </section>
 
@@ -633,20 +673,20 @@
       <section id="step-3" class="step-card">
         <div class="step-title">
           <span class="step-num">3</span>
-          <span>Masukkan ke Konektor RJ45</span>
+          <span>Masukkan ke Kedua Konektor RJ45</span>
         </div>
-        <div class="step-desc">Dorong kedelapan kabel lurus hingga ujungnya menyentuh bagian dalam konektor RJ45 transparan.</div>
-        <button id="btn-insert" class="btn btn-primary" style="width:100%;">➡️ Masukkan ke RJ45</button>
+        <div class="step-desc">Dorong kedelapan kabel lurus pada <strong>Ujung A</strong> dan <strong>Ujung B</strong> hingga ujungnya masuk ke konektor RJ45 transparan.</div>
+        <button id="btn-insert" class="btn btn-primary" style="width:100%;">➡️ Masukkan ke RJ45 (A &amp; B)</button>
       </section>
 
       <!-- Step 4 -->
       <section id="step-4" class="step-card">
         <div class="step-title">
           <span class="step-num">4</span>
-          <span>Lakukan Crimping</span>
+          <span>Crimp Kedua Konektor</span>
         </div>
-        <div class="step-desc">Gunakan tang crimping 3D untuk menekan 8 pin tembaga (gold pins) agar mengunci kabel.</div>
-        <button id="btn-crimp" class="btn btn-warning" style="width:100%;" disabled>🔧 Crimp Konektor</button>
+        <div class="step-desc">Gunakan tang crimping 3D untuk menekan 8 pin tembaga di <strong>Ujung A</strong> dan <strong>Ujung B</strong> agar mengunci kabel.</div>
+        <button id="btn-crimp" class="btn btn-warning" style="width:100%;" disabled>🔧 Crimp Kedua Ujung</button>
       </section>
 
       <!-- Step 5 -->
@@ -655,7 +695,7 @@
           <span class="step-num">5</span>
           <span>Uji dengan LAN Tester 3D</span>
         </div>
-        <div class="step-desc">Nyalakan LED 1–8 secara berurutan pada unit Master dan Remote untuk memeriksa koneksi.</div>
+        <div class="step-desc">Master terpasang di <strong>Ujung A</strong>, Remote di <strong>Ujung B</strong>. LED 1–8 menyala berurutan untuk memeriksa koneksi.</div>
         <button id="btn-test" class="btn btn-success" style="width:100%;" disabled>▶ Mulai Tes LAN Tester</button>
         <div id="result-box" class="result-box" style="display:none;"></div>
       </section>
@@ -665,10 +705,10 @@
     </aside>
   </div>
 
-  <!-- Footer -->
+  <!-- Footer / Copyright -->
   <footer>
-    <span>Simulasi Praktik TKJ • Kabel UTP Cat6/Cat5e</span>
-    <span>edu77 — CC BY-NC 4.0</span>
+    <span>Simulasi Praktik TKJ • Kabel UTP Cat6/Cat5e (Dua Ujung)</span>
+    <span>&copy; <span id="copy-year">2026</span> <strong>asgetaravia-astuhariani</strong> &bull; CC BY-NC 4.0</span>
   </footer>
 
   <!-- Three.js r128 & OrbitControls -->
@@ -677,6 +717,10 @@
 
   <script>
     (function () {
+      // Tahun copyright otomatis
+      const yearEl = document.getElementById('copy-year');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+
       // ============================================================
       // DATA WARNA & STANDAR KABEL UTP
       // ============================================================
@@ -694,27 +738,26 @@
       const STD_T568A = ['wg', 'g', 'wo', 'b', 'wb', 'o', 'wbr', 'br'];
       const STD_T568B = ['wo', 'o', 'wg', 'b', 'wb', 'g', 'wbr', 'br'];
 
-      // State simulasi
+      // State simulasi (2 ujung)
       let state = {
         standard: 'T568B',       // 'T568A' | 'T568B'
         cableType: 'straight',   // 'straight' | 'cross'
-        order: ['wo', 'wg', 'o', 'wb', 'b', 'g', 'br', 'wbr'], // sengaja acak awal
-        selectedIdx: null,
+        orderA: ['wo', 'wg', 'o', 'wb', 'b', 'g', 'br', 'wbr'],
+        orderB: ['wo', 'wg', 'o', 'wb', 'b', 'g', 'br', 'wbr'],
+        selected: { A: null, B: null },
         inserted: false,
         crimped: false,
         testing: false,
         testResult: null
       };
 
-      function getTargetOrder() {
+      function getTargetA() {
         return state.standard === 'T568A' ? STD_T568A : STD_T568B;
       }
 
-      // Pemetaan pin Master -> Remote untuk Cross-Over (1<->3, 2<->6)
-      function getExpectedRemotePin(masterPinIdx) {
-        if (state.cableType === 'straight') return masterPinIdx;
-        const map = { 0: 2, 1: 5, 2: 0, 3: 3, 4: 4, 5: 1, 6: 6, 7: 7 };
-        return map[masterPinIdx];
+      function getTargetB() {
+        if (state.cableType === 'straight') return getTargetA();
+        return state.standard === 'T568A' ? STD_T568B : STD_T568A;
       }
 
       // ============================================================
@@ -724,8 +767,8 @@
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x0f172a);
 
-      const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera.position.set(0.5, 4.2, 8.8);
+      const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 200);
+      camera.position.set(0, 5.2, 13.0);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -737,11 +780,10 @@
       const controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
-      controls.target.set(0, 0.4, 0);
+      controls.target.set(0, 0.35, 0.3);
       controls.minDistance = 2.5;
-      controls.maxDistance = 18;
+      controls.maxDistance = 24;
 
-      // Pencahayaan terang & jelas agar warna belang mudah dibedakan
       const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.95);
       hemiLight.position.set(0, 12, 0);
       scene.add(hemiLight);
@@ -756,8 +798,7 @@
       fillLight.position.set(-6, 4, -5);
       scene.add(fillLight);
 
-      // Meja kerja / grid
-      const tableGeo = new THREE.PlaneGeometry(24, 16);
+      const tableGeo = new THREE.PlaneGeometry(28, 18);
       const tableMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.1 });
       const table = new THREE.Mesh(tableGeo, tableMat);
       table.rotation.x = -Math.PI / 2;
@@ -765,7 +806,7 @@
       table.receiveShadow = true;
       scene.add(table);
 
-      const grid = new THREE.GridHelper(20, 20, 0x334155, 0x263244);
+      const grid = new THREE.GridHelper(24, 24, 0x334155, 0x263244);
       grid.position.y = -0.79;
       scene.add(grid);
 
@@ -813,136 +854,166 @@
       });
 
       // ============================================================
-      // MODEL 3D: KABEL UTP & 8 INTI KABEL
+      // MODEL 3D: KABEL UTP DENGAN DUA UJUNG
       // ============================================================
       const assemblyGroup = new THREE.Group();
-      assemblyGroup.position.set(-1.3, 0.25, 0.8);
+      assemblyGroup.position.set(0, 0.25, 0.6);
       scene.add(assemblyGroup);
 
-      // Jaket luar kabel UTP
-      const jacketGeo = new THREE.CylinderGeometry(0.46, 0.46, 3.6, 28);
+      const spacingZ = 0.22;
+
+      const jacketLen = 1.5;
+      const jacketGeo = new THREE.CylinderGeometry(0.88, 0.88, jacketLen, 32);
       jacketGeo.rotateZ(Math.PI / 2);
       const jacketMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.55, metalness: 0.1 });
       const jacket = new THREE.Mesh(jacketGeo, jacketMat);
-      jacket.position.set(-3.1, 0, 0);
+      jacket.position.set(0, 0, 0);
       jacket.castShadow = true;
       assemblyGroup.add(jacket);
 
-      // Label kecil pada jaket
-      const collarGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.12, 24);
+      const collarGeo = new THREE.CylinderGeometry(0.92, 0.92, 0.12, 28);
       collarGeo.rotateZ(Math.PI / 2);
-      const collar = new THREE.Mesh(collarGeo, new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 }));
-      collar.position.set(-1.3, 0, 0);
-      assemblyGroup.add(collar);
+      const collarMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+      const collarL = new THREE.Mesh(collarGeo, collarMat);
+      collarL.position.set(-jacketLen / 2, 0, 0);
+      assemblyGroup.add(collarL);
+      const collarR = new THREE.Mesh(collarGeo, collarMat);
+      collarR.position.set(jacketLen / 2, 0, 0);
+      assemblyGroup.add(collarR);
 
-      // 8 Inti kabel
-      const wireMeshes = [];
-      const wireGroup = new THREE.Group();
-      assemblyGroup.add(wireGroup);
-
-      const spacingZ = 0.22;
-      const wireLen = 2.6;
+      const wireLen = 3.3;
       const wireGeo = new THREE.CylinderGeometry(0.072, 0.072, wireLen, 16);
       wireGeo.rotateZ(Math.PI / 2);
 
+      const wireGroupA = new THREE.Group();
+      const wireGroupB = new THREE.Group();
+      assemblyGroup.add(wireGroupA, wireGroupB);
+
+      const wireMeshesA = [];
+      const wireMeshesB = [];
+
       for (let i = 0; i < 8; i++) {
-        const mesh = new THREE.Mesh(wireGeo, wireMaterials[state.order[i]]);
-        mesh.castShadow = true;
         const zPos = (i - 3.5) * spacingZ;
-        mesh.position.set(0, 0, zPos);
-        wireGroup.add(mesh);
-        wireMeshes.push(mesh);
+
+        const meshA = new THREE.Mesh(wireGeo, wireMaterials[state.orderA[i]]);
+        meshA.castShadow = true;
+        meshA.position.set(-1.1, 0, zPos);
+        wireGroupA.add(meshA);
+        wireMeshesA.push(meshA);
+
+        const meshB = new THREE.Mesh(wireGeo, wireMaterials[state.orderB[i]]);
+        meshB.castShadow = true;
+        meshB.position.set(1.1, 0, zPos);
+        wireGroupB.add(meshB);
+        wireMeshesB.push(meshB);
       }
 
       function update3DWires() {
         for (let i = 0; i < 8; i++) {
-          const wId = state.order[i];
-          wireMeshes[i].material = wireMaterials[wId];
+          wireMeshesA[i].material = wireMaterials[state.orderA[i]];
+          wireMeshesB[i].material = wireMaterials[state.orderB[i]];
         }
       }
 
       // ============================================================
-      // MODEL 3D: KONEKTOR RJ45 TRANSPARAN + 8 PIN TEMBAGA
+      // MODEL 3D: KONEKTOR RJ45 (DUA BUAH) + 8 PIN TEMBAGA
       // ============================================================
-      const rj45Group = new THREE.Group();
-      rj45Group.position.set(2.35, 0, 0);
-      assemblyGroup.add(rj45Group);
+      function createRJ45(backDir) {
+        const g = new THREE.Group();
 
-      // Bodi transparan RJ45
-      const rjBodyGeo = new THREE.BoxGeometry(2.15, 0.92, 2.05);
-      const rjBodyMat = new THREE.MeshPhysicalMaterial({
-        color: 0xe0f2fe,
-        transparent: true,
-        opacity: 0.36,
-        roughness: 0.12,
-        metalness: 0.05,
-        depthWrite: false
-      });
-      const rjBody = new THREE.Mesh(rjBodyGeo, rjBodyMat);
-      rj45Group.add(rjBody);
+        const bodyGeo = new THREE.BoxGeometry(1.5, 0.92, 2.05);
+        const bodyMat = new THREE.MeshPhysicalMaterial({
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.36,
+          roughness: 0.12,
+          metalness: 0.05,
+          depthWrite: false
+        });
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
+        g.add(body);
 
-      // Outline tepi RJ45 agar bentuk transparan jelas
-      const rjEdges = new THREE.EdgesGeometry(rjBodyGeo);
-      const rjLine = new THREE.LineSegments(rjEdges, new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.7 }));
-      rj45Group.add(rjLine);
+        const edges = new THREE.EdgesGeometry(bodyGeo);
+        const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.7 }));
+        g.add(line);
 
-      // Tuas pengunci (clip) di atas
-      const clipGeo = new THREE.BoxGeometry(1.1, 0.12, 0.55);
-      const clipMat = new THREE.MeshPhysicalMaterial({
-        color: 0xbae6fd,
-        transparent: true,
-        opacity: 0.55,
-        roughness: 0.15
-      });
-      const clip = new THREE.Mesh(clipGeo, clipMat);
-      clip.position.set(-0.2, 0.62, 0);
-      clip.rotation.z = 0.22;
-      rj45Group.add(clip);
+        const clipMat = new THREE.MeshPhysicalMaterial({
+          color: 0xbae6fd,
+          transparent: true,
+          opacity: 0.55,
+          roughness: 0.15
+        });
+        const clip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.55), clipMat);
+        clip.position.set(-backDir * 0.2, 0.62, 0);
+        clip.rotation.z = 0.22 * backDir;
+        g.add(clip);
 
-      // 8 Pin Tembaga (gold pins)
-      const goldPins = [];
-      const pinGeo = new THREE.BoxGeometry(0.42, 0.22, 0.1);
-      const pinMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.9 });
-      for (let i = 0; i < 8; i++) {
-        const pin = new THREE.Mesh(pinGeo, pinMat);
-        const zPos = (i - 3.5) * spacingZ;
-        pin.position.set(0.55, 0.32, zPos);
-        rj45Group.add(pin);
-        goldPins.push(pin);
+        const pins = [];
+        const pinGeo = new THREE.BoxGeometry(0.35, 0.22, 0.1);
+        const pinMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.9 });
+        for (let i = 0; i < 8; i++) {
+          const pin = new THREE.Mesh(pinGeo, pinMat);
+          pin.position.set(backDir * 0.35, 0.32, (i - 3.5) * spacingZ);
+          g.add(pin);
+          pins.push(pin);
+        }
+
+        return { group: g, pins };
       }
 
+      const rjLeft = createRJ45(-1);
+      rjLeft.group.position.set(-3.5, 0, 0);
+      assemblyGroup.add(rjLeft.group);
+
+      const rjRight = createRJ45(+1);
+      rjRight.group.position.set(3.5, 0, 0);
+      assemblyGroup.add(rjRight.group);
+
+      const goldPinsA = rjLeft.pins;
+      const goldPinsB = rjRight.pins;
+
       // ============================================================
-      // MODEL 3D: TANG CRIMPING SEDERHANA
+      // MODEL 3D: DUA TANG CRIMPING
       // ============================================================
-      const crimperGroup = new THREE.Group();
-      crimperGroup.position.set(1.05, 2.8, 0.8);
-      crimperGroup.visible = false;
-      scene.add(crimperGroup);
+      function createCrimper(xPos, handleDir) {
+        const g = new THREE.Group();
+        g.position.set(xPos, 2.8, 0.6);
 
-      const handleMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 });
-      const metalMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.85 });
+        const handleMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 });
+        const metalMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.85 });
 
-      const upperJaw = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.35, 2.2), metalMat);
-      upperJaw.position.set(0, 0.35, 0);
-      crimperGroup.add(upperJaw);
+        const upperJaw = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.35, 2.2), metalMat);
+        upperJaw.position.set(0, 0.35, 0);
+        g.add(upperJaw);
 
-      const lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 2.2), metalMat);
-      lowerJaw.position.set(0, -1.4, 0);
-      crimperGroup.add(lowerJaw);
+        const lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 2.2), metalMat);
+        lowerJaw.position.set(0, -1.4, 0);
+        g.add(lowerJaw);
 
-      const upperHandle = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.28, 0.5), handleMat);
-      upperHandle.position.set(2.0, 0.45, 0);
-      crimperGroup.add(upperHandle);
+        const upperHandle = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.28, 0.5), handleMat);
+        upperHandle.position.set(handleDir * 2.0, 0.45, 0);
+        g.add(upperHandle);
 
-      const lowerHandle = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.28, 0.5), handleMat);
-      lowerHandle.position.set(2.0, -1.4, 0);
-      crimperGroup.add(lowerHandle);
+        const lowerHandle = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.28, 0.5), handleMat);
+        lowerHandle.position.set(handleDir * 2.0, -1.4, 0);
+        g.add(lowerHandle);
+
+        g.visible = false;
+        scene.add(g);
+
+        return { group: g, upperJaw, upperHandle };
+      }
+
+      const crimpers = [
+        createCrimper(-3.5, -1),
+        createCrimper(3.5, 1)
+      ];
 
       // ============================================================
       // MODEL 3D: LAN TESTER (MASTER & REMOTE)
       // ============================================================
       const testerGroup = new THREE.Group();
-      testerGroup.position.set(0, 0.15, -2.9);
+      testerGroup.position.set(0, 0.15, -2.4);
       scene.add(testerGroup);
 
       function createTesterUnit(labelText, xOffset) {
@@ -964,7 +1035,6 @@
         face.position.set(0, 0, 0.34);
         unit.add(face);
 
-        // Label canvas
         const lc = document.createElement('canvas');
         lc.width = 256;
         lc.height = 64;
@@ -972,7 +1042,7 @@
         lctx.fillStyle = '#0f172a';
         lctx.fillRect(0, 0, 256, 64);
         lctx.fillStyle = '#7dd3fc';
-        lctx.font = 'bold 28px Arial';
+        lctx.font = 'bold 26px Arial';
         lctx.textAlign = 'center';
         lctx.fillText(labelText, 128, 42);
         const ltex = new THREE.CanvasTexture(lc);
@@ -983,7 +1053,6 @@
         labelMesh.position.set(0, 0.5, 0.39);
         unit.add(labelMesh);
 
-        // 8 LED 1–8
         const leds = [];
         const ledGeo = new THREE.SphereGeometry(0.085, 16, 16);
         for (let i = 0; i < 8; i++) {
@@ -999,7 +1068,6 @@
           leds.push(led);
         }
 
-        // Nomor 1-8 canvas
         const nc = document.createElement('canvas');
         nc.width = 512;
         nc.height = 64;
@@ -1023,8 +1091,8 @@
         return leds;
       }
 
-      const masterLeds = createTesterUnit('MASTER', -1.6);
-      const remoteLeds = createTesterUnit('REMOTE', 1.6);
+      const masterLeds = createTesterUnit('MASTER (A)', -1.6);
+      const remoteLeds = createTesterUnit('REMOTE (B)', 1.6);
 
       function resetAllLeds() {
         [...masterLeds, ...remoteLeds].forEach(led => {
@@ -1041,9 +1109,10 @@
       }
 
       // ============================================================
-      // ANIMASI SMOOTH (Insert, Crimp, Camera)
+      // ANIMASI SMOOTH
       // ============================================================
-      let targetWireX = 0;
+      let targetShiftA = 0;
+      let targetShiftB = 0;
       let targetPinY = 0.32;
       let crimperAnimTime = 0;
       let camGoalPos = null;
@@ -1059,30 +1128,31 @@
         requestAnimationFrame(animate);
         const dt = clock.getDelta();
 
-        // Gerakan kabel masuk ke RJ45
-        wireGroup.position.x += (targetWireX - wireGroup.position.x) * Math.min(1, dt * 6);
-        jacket.position.x += ((-3.1 + targetWireX) - jacket.position.x) * Math.min(1, dt * 6);
-        collar.position.x += ((-1.3 + targetWireX) - collar.position.x) * Math.min(1, dt * 6);
+        wireGroupA.position.x += (targetShiftA - wireGroupA.position.x) * Math.min(1, dt * 6);
+        wireGroupB.position.x += (targetShiftB - wireGroupB.position.x) * Math.min(1, dt * 6);
 
-        // Gerakan pin tembaga turun saat di-crimp
-        goldPins.forEach(pin => {
+        goldPinsA.forEach(pin => {
+          pin.position.y += (targetPinY - pin.position.y) * Math.min(1, dt * 10);
+        });
+        goldPinsB.forEach(pin => {
           pin.position.y += (targetPinY - pin.position.y) * Math.min(1, dt * 10);
         });
 
-        // Animasi tang crimping
         if (crimperAnimTime > 0) {
           crimperAnimTime -= dt;
-          crimperGroup.visible = true;
-          const phase = Math.sin((1 - Math.max(0, crimperAnimTime / 1.1)) * Math.PI);
-          upperJaw.position.y = 0.35 - phase * 0.55;
-          upperHandle.position.y = 0.45 - phase * 0.55;
-          crimperGroup.position.y = 1.15 - phase * 0.55;
+          const progress = 1 - Math.max(0, crimperAnimTime / 1.2);
+          const phase = Math.sin(progress * Math.PI);
+          crimpers.forEach(c => {
+            c.group.visible = true;
+            c.group.position.y = 1.15 - phase * 0.55;
+            c.upperJaw.position.y = 0.35 - phase * 0.55;
+            c.upperHandle.position.y = 0.45 - phase * 0.55;
+          });
           if (crimperAnimTime <= 0) {
-            crimperGroup.visible = false;
+            crimpers.forEach(c => { c.group.visible = false; });
           }
         }
 
-        // Smooth camera transition
         if (camGoalPos && camGoalTarget) {
           camera.position.lerp(camGoalPos, Math.min(1, dt * 5));
           controls.target.lerp(camGoalTarget, Math.min(1, dt * 5));
@@ -1106,7 +1176,10 @@
       // ============================================================
       // UI LOGIC & INTERAKSI
       // ============================================================
-      const wireStripEl = document.getElementById('wire-strip');
+      const stripAEl = document.getElementById('wire-strip-a');
+      const stripBEl = document.getElementById('wire-strip-b');
+      const labelTargetA = document.getElementById('label-target-a');
+      const labelTargetB = document.getElementById('label-target-b');
       const badgeStd = document.getElementById('badge-std');
       const badgeStatus = document.getElementById('badge-status');
       const resultBox = document.getElementById('result-box');
@@ -1115,152 +1188,194 @@
       const btnCrimp = document.getElementById('btn-crimp');
       const btnTest = document.getElementById('btn-test');
 
+      const stdButtons = [
+        document.getElementById('std-a'),
+        document.getElementById('std-b')
+      ];
+      const typeButtons = [
+        document.getElementById('type-straight'),
+        document.getElementById('type-cross')
+      ];
+
       function updateBadges() {
         const typeLabel = state.cableType === 'straight' ? 'Straight-Through' : 'Cross-Over';
         badgeStd.textContent = `Standar: ${state.standard} • ${typeLabel}`;
       }
 
-      function renderWireStrip() {
-        wireStripEl.innerHTML = '';
-        const target = getTargetOrder();
-        state.order.forEach((wId, idx) => {
+      function applyRadioGroup(buttons, activeValue) {
+        buttons.forEach(btn => {
+          const active = btn.dataset.value === activeValue;
+          btn.classList.toggle('selected', active);
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+
+          let label = btn.dataset.value;
+          if (label === 'straight') label = 'Straight-Through';
+          if (label === 'cross') label = 'Cross-Over';
+
+          btn.textContent = (active ? '● ' : '○ ') + label;
+        });
+      }
+
+      function setStandard(val) {
+        state.standard = val;
+        applyRadioGroup(stdButtons, val);
+        state.testResult = null;
+        updateBadges();
+        renderWireStrip();
+      }
+
+      function setCableType(val) {
+        state.cableType = val;
+        applyRadioGroup(typeButtons, val);
+        state.testResult = null;
+        updateBadges();
+        renderWireStrip();
+      }
+
+      stdButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.standard === btn.dataset.value) return;
+          setStandard(btn.dataset.value);
+        });
+      });
+
+      typeButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.cableType === btn.dataset.value) return;
+          setCableType(btn.dataset.value);
+        });
+      });
+
+      function renderEnd(end, containerEl) {
+        containerEl.innerHTML = '';
+        const order = end === 'A' ? state.orderA : state.orderB;
+        const target = end === 'A' ? getTargetA() : getTargetB();
+
+        order.forEach((wId, idx) => {
           const w = WIRES[wId];
           const slot = document.createElement('div');
           slot.className = 'wire-slot';
-          if (state.selectedIdx === idx) slot.classList.add('selected-wire');
+          if (state.selected[end] === idx) slot.classList.add('selected-wire');
           if (state.testResult !== null) {
-            if (wId === target[idx]) slot.classList.add('ok-wire');
-            else slot.classList.add('error-wire');
+            slot.classList.add(wId === target[idx] ? 'ok-wire' : 'error-wire');
           }
-          slot.title = `Pin ${idx + 1}: ${w.name} (Klik untuk tukar)`;
+          slot.title = `Ujung ${end} • Pin ${idx + 1}: ${w.name} (Klik untuk tukar)`;
           slot.innerHTML = `
             <div class="wire-bar ${w.swClass}"></div>
             <div class="wire-pin">${idx + 1}</div>
             <div class="wire-abbr">${w.abbr}</div>
           `;
-          slot.addEventListener('click', () => handleWireClick(idx));
-          wireStripEl.appendChild(slot);
+          slot.addEventListener('click', () => handleWireClick(end, idx));
+          containerEl.appendChild(slot);
         });
       }
 
-      function handleWireClick(idx) {
+      function renderWireStrip() {
+        renderEnd('A', stripAEl);
+        renderEnd('B', stripBEl);
+        labelTargetA.textContent = state.standard;
+        labelTargetB.textContent = state.cableType === 'straight'
+          ? state.standard
+          : (state.standard === 'T568A' ? 'T568B' : 'T568A');
+      }
+
+      function handleWireClick(end, idx) {
         if (state.inserted || state.crimped || state.testing) return;
-        if (state.selectedIdx === null) {
-          state.selectedIdx = idx;
-        } else if (state.selectedIdx === idx) {
-          state.selectedIdx = null;
+        const order = end === 'A' ? state.orderA : state.orderB;
+        const sel = state.selected[end];
+
+        if (sel === null) {
+          state.selected[end] = idx;
+        } else if (sel === idx) {
+          state.selected[end] = null;
         } else {
-          // Tukar posisi
-          const tmp = state.order[state.selectedIdx];
-          state.order[state.selectedIdx] = state.order[idx];
-          state.order[idx] = tmp;
-          state.selectedIdx = null;
+          const tmp = order[sel];
+          order[sel] = order[idx];
+          order[idx] = tmp;
+          state.selected[end] = null;
           state.testResult = null;
           update3DWires();
         }
         renderWireStrip();
       }
 
-      // Pilih Standar
-      document.getElementById('std-a').addEventListener('click', () => {
-        state.standard = 'T568A';
-        document.getElementById('std-a').classList.add('selected');
-        document.getElementById('std-b').classList.remove('selected');
-        state.testResult = null;
-        updateBadges();
-        renderWireStrip();
-      });
-
-      document.getElementById('std-b').addEventListener('click', () => {
-        state.standard = 'T568B';
-        document.getElementById('std-b').classList.add('selected');
-        document.getElementById('std-a').classList.remove('selected');
-        state.testResult = null;
-        updateBadges();
-        renderWireStrip();
-      });
-
-      document.getElementById('type-straight').addEventListener('click', () => {
-        state.cableType = 'straight';
-        document.getElementById('type-straight').classList.add('selected');
-        document.getElementById('type-cross').classList.remove('selected');
-        updateBadges();
-      });
-
-      document.getElementById('type-cross').addEventListener('click', () => {
-        state.cableType = 'cross';
-        document.getElementById('type-cross').classList.add('selected');
-        document.getElementById('type-straight').classList.remove('selected');
-        updateBadges();
-      });
-
-      // Acak & Auto-Susun
       document.getElementById('btn-shuffle').addEventListener('click', () => {
-        if (state.inserted) return;
-        for (let i = state.order.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [state.order[i], state.order[j]] = [state.order[j], state.order[i]];
-        }
-        state.selectedIdx = null;
+        if (state.inserted || state.crimped || state.testing) return;
+        [state.orderA, state.orderB].forEach(order => {
+          for (let i = order.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [order[i], order[j]] = [order[j], order[i]];
+          }
+        });
+        state.selected = { A: null, B: null };
         state.testResult = null;
         update3DWires();
         renderWireStrip();
       });
 
       document.getElementById('btn-auto-sort').addEventListener('click', () => {
-        if (state.inserted) return;
-        state.order = [...getTargetOrder()];
-        state.selectedIdx = null;
+        if (state.inserted || state.crimped || state.testing) return;
+        state.orderA = [...getTargetA()];
+        state.orderB = [...getTargetB()];
+        state.selected = { A: null, B: null };
         state.testResult = null;
         update3DWires();
         renderWireStrip();
       });
 
-      // Langkah 3: Masukkan ke RJ45
       btnInsert.addEventListener('click', () => {
         if (state.inserted) return;
         state.inserted = true;
-        targetWireX = 1.45;
+        targetShiftA = -0.9;
+        targetShiftB = 0.9;
         btnInsert.disabled = true;
         btnCrimp.disabled = false;
         document.getElementById('step-2').classList.add('done');
         document.getElementById('step-3').classList.add('done', 'active');
         document.getElementById('step-4').classList.add('active');
-        badgeStatus.textContent = 'Status: Siap Di-Crimp';
-        moveCamera([1.2, 2.3, 4.8], [0.8, 0.25, 0.8]);
+        badgeStatus.textContent = 'Status: Siap Di-Crimp (2 Ujung)';
+        moveCamera([0, 3.4, 7.6], [0, 0.25, 0.4]);
       });
 
-      // Langkah 4: Crimping
       btnCrimp.addEventListener('click', () => {
         if (!state.inserted || state.crimped) return;
         state.crimped = true;
-        crimperAnimTime = 1.1;
+        crimperAnimTime = 1.2;
         targetPinY = 0.14;
         btnCrimp.disabled = true;
         btnTest.disabled = false;
         document.getElementById('step-4').classList.add('done');
         document.getElementById('step-5').classList.add('active');
-        badgeStatus.textContent = 'Status: Sudah Di-Crimp';
+        badgeStatus.textContent = 'Status: Sudah Di-Crimp (2 Ujung)';
       });
 
-      // Langkah 5: Uji LAN Tester 3D
       btnTest.addEventListener('click', () => {
         if (!state.crimped || state.testing) return;
         state.testing = true;
         btnTest.disabled = true;
         resultBox.style.display = 'none';
         resetAllLeds();
-        moveCamera([0, 2.6, 4.5], [0, 0.1, -2.8]);
+        moveCamera([0, 3.4, 3.4], [0, 0.15, -2.3]);
         badgeStatus.textContent = 'Status: Menguji...';
 
-        const target = getTargetOrder();
-        const mismatches = [];
+        const targetA = getTargetA();
+        const targetB = getTargetB();
+
+        const mismatchA = [];
+        const mismatchB = [];
         for (let i = 0; i < 8; i++) {
-          if (state.order[i] !== target[i]) {
-            mismatches.push({
+          if (state.orderA[i] !== targetA[i]) {
+            mismatchA.push({
               pin: i + 1,
-              actual: WIRES[state.order[i]].name,
-              expected: WIRES[target[i]].name
+              actual: WIRES[state.orderA[i]].name,
+              expected: WIRES[targetA[i]].name
+            });
+          }
+          if (state.orderB[i] !== targetB[i]) {
+            mismatchB.push({
+              pin: i + 1,
+              actual: WIRES[state.orderB[i]].name,
+              expected: WIRES[targetB[i]].name
             });
           }
         }
@@ -1269,31 +1384,49 @@
         const interval = setInterval(() => {
           resetAllLeds();
           if (step < 8) {
-            const isPinOk = state.order[step] === target[step];
-            const ledColor = isPinOk ? 0x22c55e : 0xef4444;
-            setLedColor(masterLeds[step], ledColor);
+            const wireId = state.orderA[step];
+            const pinAOk = (wireId === targetA[step]);
+            const remoteIdx = state.orderB.indexOf(wireId);
+            const pinBOk = remoteIdx >= 0 && (wireId === targetB[remoteIdx]);
 
-            const expectedRemote = getExpectedRemotePin(step);
-            setLedColor(remoteLeds[expectedRemote], ledColor);
+            const masterColor = pinAOk ? 0x22c55e : 0xef4444;
+            const remoteColor = (pinAOk && pinBOk) ? 0x22c55e : 0xef4444;
+
+            setLedColor(masterLeds[step], masterColor);
+            if (remoteIdx >= 0) {
+              setLedColor(remoteLeds[remoteIdx], remoteColor);
+            }
             step++;
           } else {
             clearInterval(interval);
             state.testing = false;
             btnTest.disabled = false;
-            state.testResult = mismatches.length === 0 ? 'pass' : 'fail';
+
+            const passed = (mismatchA.length === 0 && mismatchB.length === 0);
+            state.testResult = passed ? 'pass' : 'fail';
             renderWireStrip();
 
             resultBox.style.display = 'block';
-            if (state.testResult === 'pass') {
+            if (passed) {
               resultBox.className = 'result-box pass';
-              resultBox.innerHTML = `<strong>✅ BERHASIL / PASS</strong><br/>Semua 8 pin sesuai standar <strong>${state.standard} (${state.cableType === 'straight' ? 'Straight-Through' : 'Cross-Over'})</strong>. Koneksi stabil dan siap digunakan!`;
+              resultBox.innerHTML = `<strong>✅ BERHASIL / PASS</strong><br/>Semua 16 pin (8 di Ujung A + 8 di Ujung B) sesuai standar <strong>${state.standard} (${state.cableType === 'straight' ? 'Straight-Through' : 'Cross-Over'})</strong>. Koneksi stabil dan siap digunakan!`;
               badgeStatus.textContent = 'Status: PASS';
               badgeStatus.className = 'badge status-pass';
               document.getElementById('step-5').classList.add('done');
             } else {
               resultBox.className = 'result-box fail';
-              const detail = mismatches.map(m => `• Pin ${m.pin}: terpasang <em>${m.actual}</em> (seharusnya <strong>${m.expected}</strong>)`).join('<br/>');
-              resultBox.innerHTML = `<strong>❌ GAGAL / MISMATCH</strong><br/>Ditemukan ${mismatches.length} urutan pin yang tertukar:<br/>${detail}<br/><span style="opacity:0.85;">Saran: Klik Reset Simulasi lalu susun ulang sesuai panduan ${state.standard}.</span>`;
+              let detail = '';
+              if (mismatchA.length) {
+                detail += `<strong>Ujung A:</strong><br/>` + mismatchA.map(m =>
+                  `• Pin ${m.pin}: terpasang <em>${m.actual}</em> (seharusnya <strong>${m.expected}</strong>)`
+                ).join('<br/>') + '<br/>';
+              }
+              if (mismatchB.length) {
+                detail += `<strong>Ujung B:</strong><br/>` + mismatchB.map(m =>
+                  `• Pin ${m.pin}: terpasang <em>${m.actual}</em> (seharusnya <strong>${m.expected}</strong>)`
+                ).join('<br/>');
+              }
+              resultBox.innerHTML = `<strong>❌ GAGAL / MISMATCH</strong><br/>Ditemukan ${mismatchA.length + mismatchB.length} urutan pin yang tidak sesuai:<br/>${detail}<br/><span style="opacity:0.85;">Saran: Klik Reset Simulasi lalu susun ulang sesuai panduan standar.</span>`;
               badgeStatus.textContent = 'Status: FAIL';
               badgeStatus.className = 'badge status-fail';
             }
@@ -1301,17 +1434,17 @@
         }, 420);
       });
 
-      // Reset Simulasi
       document.getElementById('btn-reset').addEventListener('click', () => {
         state.inserted = false;
         state.crimped = false;
         state.testing = false;
-        state.selectedIdx = null;
+        state.selected = { A: null, B: null };
         state.testResult = null;
-        targetWireX = 0;
+        targetShiftA = 0;
+        targetShiftB = 0;
         targetPinY = 0.32;
         crimperAnimTime = 0;
-        crimperGroup.visible = false;
+        crimpers.forEach(c => { c.group.visible = false; });
         btnInsert.disabled = false;
         btnCrimp.disabled = true;
         btnTest.disabled = true;
@@ -1325,15 +1458,14 @@
         document.getElementById('step-2').classList.add('active');
         resetAllLeds();
         renderWireStrip();
-        moveCamera([0.5, 4.2, 8.8], [0, 0.4, 0]);
+        moveCamera([0, 5.2, 13.0], [0, 0.35, 0.3]);
       });
 
-      // Kamera Buttons
-      document.getElementById('cam-reset').addEventListener('click', () => moveCamera([0.5, 4.2, 8.8], [0, 0.4, 0]));
-      document.getElementById('cam-rj45').addEventListener('click', () => moveCamera([1.2, 2.2, 4.5], [0.8, 0.25, 0.8]));
-      document.getElementById('cam-tester').addEventListener('click', () => moveCamera([0, 2.6, 4.5], [0, 0.1, -2.8]));
+      document.getElementById('cam-reset').addEventListener('click', () => moveCamera([0, 5.2, 13.0], [0, 0.35, 0.3]));
+      document.getElementById('cam-a').addEventListener('click', () => moveCamera([-3.0, 1.9, 4.6], [-3.6, 0.3, 0.6]));
+      document.getElementById('cam-b').addEventListener('click', () => moveCamera([3.0, 1.9, 4.6], [3.6, 0.3, 0.6]));
+      document.getElementById('cam-tester').addEventListener('click', () => moveCamera([0, 3.4, 3.4], [0, 0.15, -2.3]));
 
-      // Toggle Panduan Warna
       const guideDrawer = document.getElementById('guide-drawer');
       document.getElementById('btn-toggle-guide').addEventListener('click', () => {
         guideDrawer.classList.toggle('hidden');
@@ -1342,7 +1474,8 @@
         guideDrawer.classList.add('hidden');
       });
 
-      // Init
+      applyRadioGroup(stdButtons, state.standard);
+      applyRadioGroup(typeButtons, state.cableType);
       updateBadges();
       update3DWires();
       renderWireStrip();
