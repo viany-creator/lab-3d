@@ -3,19 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TKJLab 3D — Topologi Ruang Lab &amp; Paket Data 3D</title>
-
+  <title>TKJLab 3D — Topologi Ruang Lab & Paket Data 3D</title>
   <style>
-    /* =====================================================================
-       DESIGN TOKENS & RESET (PURE CSS, ZERO EXTERNAL CSS DEPENDENCIES)
-       ===================================================================== */
     :root {
       --bg-base: #070b14;
-      --bg-elevated: #0d1526;
-      --panel-bg: rgba(13, 21, 38, 0.88);
-      --panel-border: rgba(148, 163, 184, 0.2);
-      --card-bg: rgba(15, 23, 42, 0.72);
-      --card-sub: rgba(30, 41, 59, 0.62);
+      --bg-panel: rgba(13, 20, 36, 0.96);
+      --bg-card: #111c32;
+      --bg-card-hover: #182745;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(34, 211, 238, 0.45);
       --text-main: #f8fafc;
       --text-soft: #cbd5e1;
       --text-muted: #94a3b8;
@@ -25,1280 +21,438 @@
       --emerald: #10b981;
       --amber: #f59e0b;
       --rose: #f43f5e;
-      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --radius-sm: 8px;
+      --radius: 12px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
-      margin: 0;
       width: 100%;
       height: 100%;
-      overflow: hidden;
       background: var(--bg-base);
       color: var(--text-main);
-      font-family: var(--font-sans);
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    .hidden { display: none !important; }
-
-    /* =====================================================================
-       3D VIEWPORT & OVERLAY LABELS
-       ===================================================================== */
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-    }
-
-    #labels-layer {
-      position: fixed;
-      inset: 0;
-      z-index: 5;
-      pointer-events: none;
+      font-family: var(--font);
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
-    .node-label {
-      position: absolute;
-      transform: translate(-50%, -125%);
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(7, 11, 20, 0.84);
-      border: 1px solid rgba(148, 163, 184, 0.32);
-      color: #e2e8f0;
-      font-size: 10.5px;
-      font-weight: 600;
-      white-space: nowrap;
-      backdrop-filter: blur(6px);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-      transition: border-color 0.15s ease, opacity 0.15s ease;
-    }
-
-    .node-label .sub-tag {
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      color: var(--cyan);
-      margin-left: 4px;
-    }
-
-    .node-label.subnet-b .sub-tag { color: #fbbf24; }
-    .node-label.infra .sub-tag { color: #6ee7b7; }
-    .node-label.offline { opacity: 0.55; border-color: rgba(244, 63, 94, 0.55); }
-    .node-label.selected { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.25); }
-
-    .glass {
-      background: var(--panel-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--panel-border);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
-    }
-
-    /* =====================================================================
-       TOP HEADER
-       ===================================================================== */
-    .topbar {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      z-index: 25;
+    /* Header */
+    header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      pointer-events: none;
+      padding: 10px 18px;
+      background: rgba(7, 11, 20, 0.96);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
-    .topbar-left {
-      pointer-events: auto;
+    .header-left {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 9px 13px;
-      border-radius: var(--radius-lg);
-      max-width: 100%;
-      min-width: 0;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .back-link {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      background: rgba(30, 41, 59, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      color: #e2e8f0;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
       text-decoration: none;
-      font-weight: 700;
-      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.16s ease;
     }
 
-    .back-link:hover { border-color: var(--cyan); color: #fff; }
+    .back-link:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--bg-card-hover);
+    }
 
-    .brand-badge {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
       width: 34px;
       height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--cyan-deep), var(--blue));
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      font-weight: 800;
-      font-size: 12px;
-      color: #fff;
-    }
-
-    .brand-text { min-width: 0; }
-    .brand-title {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 800;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .brand-meta {
-      margin: 1px 0 0;
-      font-size: 11px;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .topbar-actions {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .btn-icon {
-      padding: 9px 12px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--panel-border);
-      color: var(--text-main);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-icon:hover { border-color: var(--cyan); }
-
-    /* =====================================================================
-       BOTTOM CAMERA & LAYER BAR
-       ===================================================================== */
-    .bottom-bar {
-      position: fixed;
-      bottom: 12px;
-      left: 12px;
-      right: 12px;
-      z-index: 25;
-      pointer-events: none;
-      display: flex;
-      justify-content: flex-start;
-    }
-
-    .control-strip {
-      pointer-events: auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
-      border-radius: var(--radius-lg);
-      max-width: 100%;
-    }
-
-    .strip-label {
-      display: none;
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      padding: 0 4px;
-    }
-
-    .chip-btn {
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      background: rgba(30, 41, 59, 0.65);
-      color: #e2e8f0;
       border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .chip-btn:hover { border-color: var(--cyan); color: #fff; }
-    .chip-btn.active {
-      background: rgba(6, 182, 212, 0.22);
-      border-color: rgba(34, 211, 238, 0.55);
-      color: #67e8f9;
-    }
-
-    .divider {
-      width: 1px;
-      height: 20px;
-      background: rgba(148, 163, 184, 0.25);
-      margin: 0 2px;
-    }
-
-    /* =====================================================================
-       RIGHT DOCKED WORKSPACE DRAWER
-       ===================================================================== */
-    .drawer {
-      position: fixed;
-      top: 72px;
-      right: 12px;
-      bottom: 72px;
-      width: calc(100% - 24px);
-      max-width: 410px;
-      z-index: 30;
-      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, var(--cyan-deep), var(--emerald));
       display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      transform: translateX(calc(100% + 28px));
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .drawer.open { transform: translateX(0); }
-
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-      background: rgba(7, 11, 20, 0.65);
-      flex-shrink: 0;
-    }
-
-    .tab-btn {
-      padding: 11px 6px;
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-family: var(--font-sans);
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
-      border-bottom: 2px solid transparent;
-    }
-    .tab-btn.active {
-      color: var(--cyan);
-      border-bottom-color: var(--cyan);
-      background: rgba(34, 211, 238, 0.08);
-    }
-
-    .drawer-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      user-select: text;
-    }
-
-    .card {
-      background: var(--card-bg);
-      border: 1px solid rgba(148, 163, 184, 0.15);
-      border-radius: var(--radius-md);
-      padding: 12px;
-    }
-
-    .card-title {
-      margin: 0 0 8px;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      font-weight: 800;
-    }
-
-    .kv-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .kv-box {
-      background: var(--card-sub);
-      border-radius: 9px;
-      padding: 8px 10px;
-    }
-    .kv-k { font-size: 10px; color: var(--text-muted); }
-    .kv-v { font-size: 12px; font-weight: 700; color: #f1f5f9; margin-top: 2px; font-family: var(--font-mono); word-break: break-word; }
-
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    label.lbl {
-      display: block;
-      font-size: 11px;
-      color: var(--text-soft);
-      margin-bottom: 4px;
-      font-weight: 600;
-    }
-
-    select.sel {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 9px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: #070d1a;
-      color: #f8fafc;
-      font-size: 12px;
-      font-family: var(--font-sans);
-    }
-
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .btn {
-      padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      font-weight: 800;
+      font-size: 11px;
+      font-family: var(--mono);
+      color: #022c22;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+      flex-shrink: 0;
     }
 
-    .btn-primary {
-      background: linear-gradient(135deg, var(--cyan-deep), var(--blue));
-      color: #fff;
-    }
-    .btn-emerald {
-      background: rgba(16, 185, 129, 0.2);
-      color: #6ee7b7;
-      border-color: rgba(16, 185, 129, 0.4);
-    }
-    .btn-amber {
-      background: rgba(245, 158, 11, 0.18);
-      color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.4);
-    }
-    .btn-rose {
-      background: rgba(244, 63, 94, 0.18);
-      color: #fda4af;
-      border-color: rgba(244, 63, 94, 0.4);
-    }
-    .btn-ghost {
-      background: rgba(30, 41, 59, 0.72);
-      color: #e2e8f0;
-      border-color: rgba(148, 163, 184, 0.22);
+    .brand h1 { font-size: 15px; font-weight: 700; line-height: 1.2; }
+    .brand .sub {
+      font-size: 10px;
+      font-family: var(--mono);
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-top: 2px;
     }
 
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 9px;
+    .header-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      padding: 4px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      font-family: var(--font-mono);
+      font-family: var(--mono);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-soft);
     }
-    .status-on { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
-    .status-off { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .badge.jp { color: #fde68a; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.14); }
+    .badge.mode-badge { color: #67e8f9; border-color: rgba(34, 211, 238, 0.4); background: rgba(34, 211, 238, 0.12); }
 
-    .fault-item {
+    /* Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 3D Viewport */
+    .viewport-wrap {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      background: radial-gradient(circle at 50% 42%, #13223b 0%, #070b14 84%);
+    }
+
+    #canvas-container { width: 100%; height: 100%; display: block; }
+    #canvas-container canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
+
+    .cam-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      z-index: 12;
+      max-width: calc(100% - 24px);
+    }
+
+    .cam-btn {
+      background: rgba(13, 20, 36, 0.88);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.16s ease;
+    }
+
+    .cam-btn:hover { background: var(--bg-card-hover); border-color: var(--cyan); color: var(--cyan); }
+    .cam-btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--cyan); color: #67e8f9; }
+
+    .viewport-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(13, 20, 36, 0.84);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--text-soft);
+      pointer-events: none;
+    }
+
+    /* Side Panel */
+    .side-panel {
+      width: 400px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 12px;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 9px 10px;
-      border-radius: 10px;
-      background: rgba(2, 6, 23, 0.65);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      font-size: 12px;
+      color: #e2e8f0;
     }
-    .fault-item + .fault-item { margin-top: 7px; }
 
-    .log-box {
-      background: #020617;
-      border: 1px solid #1e293b;
-      border-radius: 10px;
-      padding: 10px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      line-height: 1.5;
-      max-height: 260px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .log-ok { color: #34d399; }
-    .log-warn { color: #fbbf24; }
-    .log-err { color: #fb7185; }
-    .log-info { color: #7dd3fc; }
+    .tag-mono { font-family: var(--mono); font-size: 10px; color: var(--cyan); }
 
-    .check-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 9px;
-      padding: 9px 10px;
-      border-radius: 10px;
-      background: rgba(2, 6, 23, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .check-item + .check-item { margin-top: 7px; }
-    .check-item input { margin-top: 2px; accent-color: var(--cyan); }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    .toast {
-      position: fixed;
-      bottom: 72px;
-      left: 16px;
-      z-index: 60;
-      padding: 9px 14px;
-      border-radius: 10px;
-      background: #0f172a;
-      border: 1px solid rgba(16, 185, 129, 0.55);
-      color: #6ee7b7;
-      font-size: 12.5px;
+    button.btn {
+      flex: 1;
+      min-width: 80px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0d1424;
+      color: var(--text-main);
+      font-size: 11.5px;
       font-weight: 700;
-      opacity: 0;
-      transform: translateY(8px);
-      pointer-events: none;
-      transition: all 0.2s ease;
+      cursor: pointer;
+      transition: all 0.16s ease;
     }
-    .toast.show { opacity: 1; transform: translateY(0); }
 
-    /* =====================================================================
-       FALLBACK ERROR OVERLAY (WEBGL / CDN)
-       ===================================================================== */
-    .error-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background: rgba(7, 11, 20, 0.96);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+    button.btn:hover:not(:disabled) { background: var(--bg-card-hover); border-color: var(--cyan); }
+    button.btn.selected { border-color: var(--cyan); background: rgba(34, 211, 238, 0.2); color: #67e8f9; }
+    button.btn.selected-amber { border-color: var(--amber); background: rgba(245, 158, 11, 0.2); color: #fde68a; }
+    button.btn-primary { background: linear-gradient(135deg, var(--cyan-deep), var(--blue)); border-color: transparent; color: #fff; }
+    button.btn-success { background: linear-gradient(135deg, #059669, var(--emerald)); border-color: transparent; color: #022c22; }
+    button.btn-danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 8px;
     }
-    .error-card {
-      max-width: 520px;
+
+    label.field-lbl {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-family: var(--mono);
+    }
+
+    input[type="text"], select {
       width: 100%;
-      background: #0d1526;
-      border: 1px solid rgba(244, 63, 94, 0.45);
-      border-radius: 18px;
-      padding: 22px;
-    }
-    .error-card h2 { margin: 0 0 8px; font-size: 18px; color: #fda4af; }
-    .error-card p { margin: 0 0 14px; font-size: 13px; color: var(--text-soft); }
-
-    @media (min-width: 640px) {
-      .strip-label { display: inline; }
-      .brand-title { font-size: 15px; }
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: #070b14;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-family: var(--mono);
+      outline: none;
     }
 
-    @media (min-width: 1024px) {
-      .drawer { transform: translateX(0); }
-      #btn-toggle-drawer { display: none; }
+    input[type="text"]:focus, select:focus { border-color: var(--cyan); }
+
+    .cable-status {
+      font-size: 11px;
+      color: var(--text-soft);
+      background: rgba(7, 11, 20, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      padding: 6px 8px;
+      border-radius: 7px;
+      margin-top: 7px;
+    }
+
+    /* Terminal Log */
+    .terminal {
+      background: #04070e;
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      height: 130px;
+      overflow-y: auto;
+      line-height: 1.5;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+
+    .log-line { margin-bottom: 2px; }
+    .log-line.info { color: #67e8f9; }
+    .log-line.ok   { color: #6ee7b7; }
+    .log-line.warn { color: #fde68a; }
+    .log-line.err  { color: #fda4af; }
+
+    /* Footer */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 18px;
+      background: rgba(7, 11, 20, 0.96);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 30;
+    }
+
+    @media (max-width: 960px) {
+      .workspace { flex-direction: column; }
+      .viewport-wrap { height: 46vh; flex: none; }
+      .side-panel { width: 100%; flex: 1; border-left: none; border-top: 1px solid var(--border); }
     }
   </style>
-
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
-      }
-    }
-  </script>
-
-<style id="hub-back-style">
-  .hub-back {
-    position: fixed;
-    top: 14px;
-    left: 14px;
-    z-index: 999;
-    background: #171a23;
-    color: #38bdf8;
-    border: 1px solid #2a2f3a;
-    border-radius: 8px;
-    padding: 6px 12px;
-    font-size: .85rem;
-    font-weight: 600;
-    text-decoration: none;
-    font-family: system-ui, sans-serif;
-    box-shadow: 0 2px 8px rgba(0,0,0,.35);
-    transition: border-color .15s, color .15s;
-  }
-  .hub-back:hover { border-color: #4ade80; color: #4ade80; }
-</style>
-
 </head>
 <body>
-<a class="hub-back" href="../">← Semua Lab 3D</a>
-  <!-- Fallback Error Overlay -->
-  <div id="webgl-error-overlay" class="error-overlay hidden" role="alert">
-    <div class="error-card">
-      <h2>Gagal Memuat Simulasi 3D (WebGL / CDN)</h2>
-      <p id="webgl-error-msg">
-        Pastikan browser mendukung WebGL dan akses ke CDN Three.js (<code>cdn.jsdelivr.net</code>) tidak diblokir.
-      </p>
-      <button class="btn btn-primary" type="button" onclick="location.reload()">Muat Ulang</button>
-    </div>
-  </div>
 
-  <!-- 3D Viewport & Labels -->
-  <div id="canvas-container"></div>
-  <div id="labels-layer"></div>
-
-  <!-- Top Bar -->
-  <header class="topbar">
-    <div class="glass topbar-left">
-      <a class="back-link" href="../index.html" title="Kembali ke Portal">&larr;</a>
-      <div class="brand-badge">3D</div>
-      <div class="brand-text">
-        <h1 class="brand-title">TKJLab 3D — Topologi Ruang Lab &amp; Paket Data 3D</h1>
-        <p class="brand-meta">TOPOLOGI &amp; DIAGNOSTIK &bull; XI&ndash;XII &bull; 3 JP &bull; Subnetting &bull; Packet Flow &bull; LAN</p>
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <a href="index.html" class="back-link">← Kembali ke Portal</a>
+      <div class="brand">
+        <div class="brand-icon">LAN</div>
+        <div>
+          <h1>TKJLab 3D — Topologi Ruang Lab &amp; Paket Data 3D</h1>
+          <div class="sub">Topologi &amp; Diagnostik • Pengkabelan, IP/VLAN &amp; Packet Flow</div>
+        </div>
       </div>
     </div>
-    <div class="topbar-actions">
-      <button id="btn-toggle-drawer" class="glass btn-icon" type="button">Panel Lab</button>
+    <div class="header-badges">
+      <span class="badge">XI–XII</span>
+      <span class="badge jp">3 JP</span>
+      <span id="hdr-mode" class="badge mode-badge">Mode: Inspeksi</span>
     </div>
   </header>
 
-  <!-- Bottom Camera & Layer Strip -->
-  <nav class="bottom-bar" aria-label="Kontrol Kamera dan Layer">
-    <div class="glass control-strip">
-      <span class="strip-label">Kamera</span>
-      <button class="chip-btn active" data-cam="overview" type="button">Overview</button>
-      <button class="chip-btn" data-cam="top" type="button">Atas</button>
-      <button class="chip-btn" data-cam="subnetA" type="button">Subnet A</button>
-      <button class="chip-btn" data-cam="subnetB" type="button">Subnet B</button>
-      <button class="chip-btn" data-cam="core" type="button">Core &amp; Server</button>
-      <span class="divider"></span>
-      <button id="btn-toggle-labels" class="chip-btn active" type="button">Label 3D</button>
-      <button id="btn-toggle-cables" class="chip-btn active" type="button">Kabel UTP</button>
-    </div>
-  </nav>
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- 3D Viewport -->
+    <div class="viewport-wrap">
+      <div id="canvas-container"></div>
 
-  <!-- Right Docked Workspace Drawer -->
-  <aside id="drawer" class="glass drawer open" aria-label="Workspace Inspeksi dan Simulasi">
-    <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="inspect" type="button">Inspeksi</button>
-      <button class="tab-btn" data-tab="packet" type="button">Paket</button>
-      <button class="tab-btn" data-tab="faults" type="button">Gangguan</button>
-      <button class="tab-btn" data-tab="lkpd" type="button">Log &amp; LKPD</button>
+      <div class="cam-controls">
+        <button class="cam-btn active" id="cam-reset">🔄 Reset View</button>
+        <button class="cam-btn" id="cam-top">⬇️ Tampak Atas</button>
+        <button class="cam-btn" id="cam-rack">🗄️ Fokus Rak Jaringan</button>
+        <button class="cam-btn" id="cam-guru">🧑‍🏫 Fokus Meja Guru</button>
+      </div>
+
+      <div class="viewport-hint" id="viewport-hint">
+        🖱️ Seret putar • Scroll zoom • Klik perangkat untuk Inspeksi IP/VLAN
+      </div>
     </div>
 
-    <div class="drawer-body">
-      <!-- TAB 1: INSPEKSI PERANGKAT -->
-      <section id="tab-inspect" class="tab-panel">
-        <div class="card">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-            <div>
-              <div class="card-title" style="margin:0;">Perangkat Terpilih</div>
-              <div id="insp-name" style="font-size:15px; font-weight:800;">PC-A1 (Subnet A)</div>
-            </div>
-            <span id="insp-status" class="status-pill status-on">ONLINE</span>
-          </div>
-          <div class="kv-grid">
-            <div class="kv-box"><div class="kv-k">IP Address</div><div id="insp-ip" class="kv-v">-</div></div>
-            <div class="kv-box"><div class="kv-k">Subnet Mask</div><div id="insp-mask" class="kv-v">-</div></div>
-            <div class="kv-box"><div class="kv-k">Gateway</div><div id="insp-gw" class="kv-v">-</div></div>
-            <div class="kv-box"><div class="kv-k">MAC Address</div><div id="insp-mac" class="kv-v">-</div></div>
-          </div>
-          <p id="insp-role" style="margin:10px 0; font-size:12px; color:var(--text-soft);"></p>
-          <div class="btn-row">
-            <button id="btn-toggle-power" class="btn btn-rose" type="button">Toggle Daya</button>
-            <button id="btn-set-source" class="btn btn-ghost" type="button">Jadikan Source</button>
-          </div>
+    <!-- Side Panel -->
+    <aside class="side-panel">
+      <!-- 1. Mode Interaksi & Tarik Kabel -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>🔌 Mode Interaksi &amp; Tarik Kabel</span>
+          <span class="tag-mono" id="cable-count">0 Kabel</span>
         </div>
-
-        <div class="card">
-          <div class="card-title">Daftar Node Ruang Lab</div>
-          <div id="node-quick-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <div class="btn-row" style="margin-bottom:6px;">
+          <button id="mode-inspect" class="btn selected">🔍 Inspeksi</button>
+          <button id="mode-utp" class="btn">🔵 Tarik UTP</button>
+          <button id="mode-fiber" class="btn">🟡 Tarik Fiber</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-auto-wire" class="btn btn-primary">⚡ Auto-Sambung Topologi</button>
+          <button id="btn-clear-cables" class="btn btn-danger">🗑️ Hapus Kabel</button>
+        </div>
+        <div id="cable-status" class="cable-status">
+          Mode Inspeksi aktif. Pilih <strong>Tarik UTP</strong> atau <strong>Tarik Fiber</strong> lalu klik 2 perangkat di ruang 3D untuk menarik kabel.
         </div>
       </section>
 
-      <!-- TAB 2: KIRIM PAKET ICMP / HTTP -->
-      <section id="tab-packet" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-title">Simulator Aliran Paket</div>
-          <div class="form-row">
-            <div>
-              <label class="lbl" for="sel-src">Source Host</label>
-              <select id="sel-src" class="sel"></select>
-            </div>
-            <div>
-              <label class="lbl" for="sel-dst">Destination Host</label>
-              <select id="sel-dst" class="sel"></select>
-            </div>
+      <!-- 2. Pengaturan IP & VLAN -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>⚙️ Konfigurasi IP &amp; VLAN</span>
+          <span class="tag-mono" id="cfg-dev-name">Belum Dipilih</span>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-lbl" for="cfg-ip">IP Address</label>
+            <input type="text" id="cfg-ip" placeholder="192.168.10.1" disabled />
           </div>
-          <div style="margin-bottom:10px;">
-            <label class="lbl" for="sel-proto">Protokol</label>
-            <select id="sel-proto" class="sel">
-              <option value="ICMP">ICMP (Ping Echo Request / Reply)</option>
-              <option value="HTTP">HTTP (TCP:80 Web Request / 200 OK)</option>
+          <div>
+            <label class="field-lbl" for="cfg-mask">Subnet Mask</label>
+            <input type="text" id="cfg-mask" placeholder="255.255.255.0" disabled />
+          </div>
+          <div>
+            <label class="field-lbl" for="cfg-gw">Default Gateway</label>
+            <input type="text" id="cfg-gw" placeholder="192.168.10.1" disabled />
+          </div>
+          <div>
+            <label class="field-lbl" for="cfg-vlan">VLAN ID</label>
+            <select id="cfg-vlan" disabled>
+              <option value="10">VLAN 10 (Siswa)</option>
+              <option value="20">VLAN 20 (Guru)</option>
+              <option value="30">VLAN 30 (Server/AP)</option>
+              <option value="trunk">Trunk (All VLAN)</option>
             </select>
           </div>
-          <div class="btn-row">
-            <button id="btn-send-packet" class="btn btn-primary" type="button">Kirim Paket</button>
-            <button id="btn-clear-packets" class="btn btn-ghost" type="button">Hapus Animasi</button>
-          </div>
         </div>
-
-        <div class="card">
-          <div class="card-title">Ringkasan Subnet Lab</div>
-          <div class="kv-grid">
-            <div class="kv-box"><div class="kv-k">Subnet A (Kiri)</div><div class="kv-v">192.168.10.0/24</div></div>
-            <div class="kv-box"><div class="kv-k">Subnet B (Kanan)</div><div class="kv-v">192.168.20.0/24</div></div>
-          </div>
-        </div>
+        <button id="btn-save-cfg" class="btn btn-success" style="width:100%;" disabled>💾 Simpan Konfigurasi</button>
       </section>
 
-      <!-- TAB 3: GANGGUAN & TROUBLESHOOTING -->
-      <section id="tab-faults" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-title">Skenario Gangguan Aktif</div>
-          <div id="fault-list"></div>
-          <div class="btn-row" style="margin-top:10px;">
-            <button id="btn-random-fault" class="btn btn-amber" type="button">Acak Gangguan</button>
-            <button id="btn-fix-all" class="btn btn-emerald" type="button">Perbaiki Semua</button>
-          </div>
+      <!-- 3. Simulasi Aliran Paket Data -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>📡 Simulasi Aliran Paket Data</span>
+          <span class="tag-mono">ANIMATED DOTS</span>
         </div>
-      </section>
-
-      <!-- TAB 4: LOG PAKET & CHECKLIST LKPD 3 JP -->
-      <section id="tab-lkpd" class="tab-panel hidden">
-        <div class="card">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-            <div class="card-title" style="margin:0;">Log Paket Real-Time</div>
-            <button id="btn-clear-log" class="chip-btn" type="button">Bersihkan</button>
-          </div>
-          <div id="packet-log" class="log-box"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">Checklist LKPD (3 JP)</div>
-          <div id="lkpd-checks"></div>
-          <div class="btn-row" style="margin-top:10px;">
-            <button id="btn-copy-summary" class="btn btn-primary" type="button" style="grid-column:span 2;">Salin Ringkasan Praktik</button>
-          </div>
-        </div>
-      </section>
-    </div>
-  </aside>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    const showError = (msg) => {
-      const el = document.getElementById('webgl-error-overlay');
-      const m = document.getElementById('webgl-error-msg');
-      if (m) m.textContent = msg;
-      if (el) el.classList.remove('hidden');
-    };
-
-    // =====================================================================
-    // DATA TOPOLOGI RUANG LAB TKJ
-    // =====================================================================
-    const NODES = [
-      { id: 'router', name: 'Router Gateway', kind: 'infra', subnet: 'CORE', ip: '192.168.10.1 / .20.1', mask: '255.255.255.0', gw: 'WAN-ISP', mac: '00:1A:2B:3C:00:01', role: 'Routing antar-VLAN/Subnet A & B, NAT, Firewall.', pos: [0, 0.92, -3.4], power: true },
-      { id: 'switch', name: 'Access Switch 24P', kind: 'infra', subnet: 'L2-SW', ip: '192.168.10.2', mask: '255.255.255.0', gw: '192.168.10.1', mac: '00:1A:2B:3C:00:02', role: 'Switch distribusi meja guru, server lokal, dan PC siswa.', pos: [0, 0.86, -1.6], power: true },
-      { id: 'server', name: 'Server Lokal (Web/DNS)', kind: 'infra', subnet: 'SRV', ip: '192.168.20.10', mask: '255.255.255.0', gw: '192.168.20.1', mac: '00:1A:2B:3C:00:10', role: 'Menyediakan layanan HTTP (:80) dan DNS internal lab.', pos: [3.2, 0.92, -2.5], power: true },
-      { id: 'teacher', name: 'Meja Guru / Admin', kind: 'infra', subnet: 'MGMT', ip: '192.168.10.254', mask: '255.255.255.0', gw: '192.168.10.1', mac: '00:1A:2B:3C:00:FE', role: 'Workstation instruktur untuk monitoring dan konfigurasi.', pos: [-3.2, 0.82, -2.5], power: true },
-      { id: 'pc-a1', name: 'PC-A1', kind: 'subnet-a', subnet: 'A:.11', ip: '192.168.10.11', mask: '255.255.255.0', gw: '192.168.10.1', mac: '02:42:AC:10:00:11', role: 'Client Siswa Subnet A (192.168.10.0/24).', pos: [-3.4, 0.8, 0.4], power: true },
-      { id: 'pc-a2', name: 'PC-A2', kind: 'subnet-a', subnet: 'A:.12', ip: '192.168.10.12', mask: '255.255.255.0', gw: '192.168.10.1', mac: '02:42:AC:10:00:12', role: 'Client Siswa Subnet A (192.168.10.0/24).', pos: [-1.4, 0.8, 0.4], power: true },
-      { id: 'pc-a3', name: 'PC-A3', kind: 'subnet-a', subnet: 'A:.13', ip: '192.168.10.13', mask: '255.255.255.0', gw: '192.168.10.1', mac: '02:42:AC:10:00:13', role: 'Client Siswa Subnet A (192.168.10.0/24).', pos: [-3.4, 0.8, 2.7], power: true },
-      { id: 'pc-b1', name: 'PC-B1', kind: 'subnet-b', subnet: 'B:.21', ip: '192.168.20.21', mask: '255.255.255.0', gw: '192.168.20.1', mac: '02:42:AC:20:00:21', role: 'Client Siswa Subnet B (192.168.20.0/24).', pos: [1.4, 0.8, 0.4], power: true },
-      { id: 'pc-b2', name: 'PC-B2', kind: 'subnet-b', subnet: 'B:.22', ip: '192.168.20.22', mask: '255.255.255.0', gw: '192.168.20.1', mac: '02:42:AC:20:00:22', role: 'Client Siswa Subnet B (192.168.20.0/24).', pos: [3.4, 0.8, 0.4], power: true },
-      { id: 'pc-b3', name: 'PC-B3', kind: 'subnet-b', subnet: 'B:.23', ip: '192.168.20.23', mask: '255.255.255.0', gw: '192.168.20.1', mac: '02:42:AC:20:00:23', role: 'Client Siswa Subnet B (192.168.20.0/24).', pos: [3.4, 0.8, 2.7], power: true }
-    ];
-
-    const FAULTS = [
-      { id: 'link-uplink', title: 'Kabel Uplink Switch ↔ Router Terputus', desc: 'Lalu lintas lintas subnet & ke Server gagal.', fixed: false },
-      { id: 'wrong-gw', title: 'Salah Gateway pada PC-A1', desc: 'Gateway PC-A1 mengarah ke 192.168.10.99 (bukan .1).', fixed: false },
-      { id: 'server-down', title: 'Server Lokal Mati / Down', desc: 'Layanan HTTP (:80) tidak merespons.', fixed: false }
-    ];
-
-    const LKPD_STEPS = [
-      'Identifikasi alamat IP & gateway pada Subnet A (192.168.10.0/24) dan Subnet B (192.168.20.0/24).',
-      'Uji konektivitas ICMP (Ping) intra-subnet dan lintas-subnet melalui Router Gateway.',
-      'Uji akses HTTP (:80) dari PC siswa ke Server Lokal dan amati jalur paket.',
-      'Temukan dan perbaiki seluruh gangguan aktif pada tab Gangguan.',
-      'Salin ringkasan praktik untuk dilampirkan pada laporan LKPD 3 JP.'
-    ];
-
-    // =====================================================================
-    // SCENE, CAMERA, RENDERER
-    // =====================================================================
-    const container = document.getElementById('canvas-container');
-    let scene, camera, renderer, controls;
-
-    try {
-      scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x070b14);
-      scene.fog = new THREE.FogExp2(0x070b14, 0.045);
-
-      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-      camera.position.set(0, 7.6, 10.2);
-
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.shadowMap.enabled = true;
-      container.appendChild(renderer.domElement);
-
-      controls = new OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.06;
-      controls.target.set(0, 0.6, -0.3);
-      controls.maxPolarAngle = Math.PI / 2 - 0.04;
-      controls.minDistance = 3.2;
-      controls.maxDistance = 18;
-    } catch (err) {
-      showError('WebGL tidak dapat diinisialisasi pada perangkat ini.');
-      throw err;
-    }
-
-    scene.add(new THREE.AmbientLight(0xcbd5e1, 0.65));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
-    dirLight.position.set(7, 12, 8);
-    dirLight.castShadow = true;
-    scene.add(dirLight);
-    scene.add(new THREE.PointLight(0x22d3ee, 0.65, 14)).position.set(-4, 3, 1);
-    scene.add(new THREE.PointLight(0xf59e0b, 0.55, 14)).position.set(4, 3, 1);
-
-    // Lantai & Zona Subnet
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(20, 16),
-      new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.85, metalness: 0.15 })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    const grid = new THREE.GridHelper(18, 18, 0x1e3a5f, 0x101c30);
-    grid.position.y = 0.01;
-    scene.add(grid);
-
-    const zoneA = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 5.4),
-      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.06, side: THREE.DoubleSide })
-    );
-    zoneA.rotation.x = -Math.PI / 2;
-    zoneA.position.set(-2.4, 0.02, 1.55);
-    scene.add(zoneA);
-
-    const zoneB = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 5.4),
-      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.06, side: THREE.DoubleSide })
-    );
-    zoneB.rotation.x = -Math.PI / 2;
-    zoneB.position.set(2.4, 0.02, 1.55);
-    scene.add(zoneB);
-
-    // =====================================================================
-    // BANGUN NODE 3D & KABEL UTP MELENGKUNG
-    // =====================================================================
-    const nodeMap = new Map();
-    const pickables = [];
-    const labelsLayer = document.getElementById('labels-layer');
-    const cablesGroup = new THREE.Group();
-    scene.add(cablesGroup);
-
-    const deskMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.3 });
-    const monitorMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.6 });
-
-    NODES.forEach((n) => {
-      const group = new THREE.Group();
-      group.position.set(...n.pos);
-
-      const desk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.05), deskMat);
-      desk.position.y = -0.35;
-      desk.castShadow = true;
-      group.add(desk);
-
-      const color = n.id === 'router' ? 0x2563eb : n.id === 'switch' ? 0x06b6d4 : n.kind === 'subnet-a' ? 0x38bdf8 : n.kind === 'subnet-b' ? 0xf59e0b : 0x10b981;
-      const ledMat = new THREE.MeshBasicMaterial({ color });
-
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(n.id === 'switch' ? 1.35 : 0.78, 0.32, 0.56),
-        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.45, metalness: 0.7 })
-      );
-      body.castShadow = true;
-      body.userData = { nodeId: n.id };
-      group.add(body);
-      pickables.push(body);
-
-      const led = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), ledMat);
-      led.position.set(0, 0.25, 0);
-      group.add(led);
-
-      if (n.kind !== 'infra' || n.id === 'teacher') {
-        const screen = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.06), monitorMat);
-        screen.position.set(0, 0.38, -0.2);
-        screen.userData = { nodeId: n.id };
-        group.add(screen);
-        pickables.push(screen);
-      }
-
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.55, 0.65, 28),
-        new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0 })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = -0.76;
-      group.add(ring);
-
-      scene.add(group);
-
-      const labelEl = document.createElement('div');
-      labelEl.className = `node-label ${n.kind}`;
-      labelEl.innerHTML = `${n.name}<span class="sub-tag">${n.subnet}</span>`;
-      labelsLayer.appendChild(labelEl);
-
-      nodeMap.set(n.id, { data: n, group, led, ledMat, baseColor: color, ring, labelEl });
-    });
-
-    const LINKS = [
-      { id: 'uplink', from: 'switch', to: 'router', color: 0x22d3ee },
-      { id: 'srv-link', from: 'switch', to: 'server', color: 0x10b981 },
-      { id: 'tch-link', from: 'switch', to: 'teacher', color: 0x60a5fa },
-      { id: 'a1', from: 'switch', to: 'pc-a1', color: 0x38bdf8 },
-      { id: 'a2', from: 'switch', to: 'pc-a2', color: 0x38bdf8 },
-      { id: 'a3', from: 'switch', to: 'pc-a3', color: 0x38bdf8 },
-      { id: 'b1', from: 'switch', to: 'pc-b1', color: 0xf59e0b },
-      { id: 'b2', from: 'switch', to: 'pc-b2', color: 0xf59e0b },
-      { id: 'b3', from: 'switch', to: 'pc-b3', color: 0xf59e0b }
-    ];
-
-    const linkMeshes = new Map();
-    LINKS.forEach((lnk) => {
-      const a = nodeMap.get(lnk.from).data.pos;
-      const b = nodeMap.get(lnk.to).data.pos;
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(a[0], 0.16, a[2]),
-        new THREE.Vector3((a[0] + b[0]) * 0.5, 0.55, (a[2] + b[2]) * 0.5),
-        new THREE.Vector3(b[0], 0.16, b[2])
-      ]);
-      const mat = new THREE.MeshStandardMaterial({ color: lnk.color, roughness: 0.45, metalness: 0.25 });
-      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.032, 8, false), mat);
-      cablesGroup.add(mesh);
-      linkMeshes.set(lnk.id, { mesh, mat, baseColor: lnk.color, curve });
-    });
-
-    // =====================================================================
-    // STATE & UI
-    // =====================================================================
-    let selectedId = 'pc-a1';
-    let labelsVisible = true;
-    let cablesVisible = true;
-    let camLerp = null;
-    const activePackets = [];
-
-    const toastEl = document.getElementById('toast');
-    const showToast = (msg) => {
-      toastEl.textContent = msg;
-      toastEl.classList.add('show');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
-    };
-
-    const logBox = document.getElementById('packet-log');
-    const pushLog = (cls, text) => {
-      const div = document.createElement('div');
-      div.className = cls;
-      const ts = new Date().toTimeString().slice(0, 8);
-      div.textContent = `[${ts}] ${text}`;
-      logBox.prepend(div);
-    };
-
-    const syncPowerVisuals = () => {
-      const uplinkBroken = !FAULTS.find((f) => f.id === 'link-uplink').fixed;
-      const serverFault = !FAULTS.find((f) => f.id === 'server-down').fixed;
-
-      nodeMap.forEach((entry, id) => {
-        const isUp = entry.data.power && !(id === 'server' && serverFault);
-        entry.ledMat.color.setHex(isUp ? entry.baseColor : 0xf43f5e);
-        entry.labelEl.classList.toggle('offline', !isUp);
-        entry.ring.material.opacity = id === selectedId ? 0.9 : 0;
-      });
-
-      const upLink = linkMeshes.get('uplink');
-      upLink.mesh.visible = !uplinkBroken;
-    };
-
-    const renderInspector = () => {
-      const entry = nodeMap.get(selectedId);
-      if (!entry) return;
-      const d = entry.data;
-      const serverFault = !FAULTS.find((f) => f.id === 'server-down').fixed;
-      const isOnline = d.power && !(d.id === 'server' && serverFault);
-
-      document.getElementById('insp-name').textContent = d.name;
-      document.getElementById('insp-ip').textContent = d.ip;
-      document.getElementById('insp-mask').textContent = d.mask;
-      const wrongGw = d.id === 'pc-a1' && !FAULTS.find((f) => f.id === 'wrong-gw').fixed;
-      document.getElementById('insp-gw').textContent = wrongGw ? '192.168.10.99 (!)' : d.gw;
-      document.getElementById('insp-mac').textContent = d.mac;
-      document.getElementById('insp-role').textContent = d.role;
-
-      const badge = document.getElementById('insp-status');
-      badge.textContent = isOnline ? 'ONLINE' : 'OFFLINE';
-      badge.className = `status-pill ${isOnline ? 'status-on' : 'status-off'}`;
-
-      document.querySelectorAll('#node-quick-list .chip-btn').forEach((b) => {
-        b.classList.toggle('active', b.dataset.id === selectedId);
-      });
-      syncPowerVisuals();
-    };
-
-    // Quick node list & selects
-    const quickList = document.getElementById('node-quick-list');
-    const selSrc = document.getElementById('sel-src');
-    const selDst = document.getElementById('sel-dst');
-
-    NODES.forEach((n) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip-btn';
-      b.dataset.id = n.id;
-      b.textContent = n.name;
-      b.addEventListener('click', () => {
-        selectedId = n.id;
-        renderInspector();
-      });
-      quickList.appendChild(b);
-
-      if (n.id !== 'switch' && n.id !== 'router') {
-        selSrc.add(new Option(`${n.name} (${n.ip})`, n.id));
-        selDst.add(new Option(`${n.name} (${n.ip})`, n.id));
-      }
-    });
-    selSrc.value = 'pc-a1';
-    selDst.value = 'server';
-
-    // Faults UI
-    const faultListEl = document.getElementById('fault-list');
-    const renderFaults = () => {
-      faultListEl.innerHTML = '';
-      FAULTS.forEach((f) => {
-        const row = document.createElement('div');
-        row.className = 'fault-item';
-        row.innerHTML = `
+        <div class="form-grid">
           <div>
-            <div style="font-weight:700; color:${f.fixed ? '#6ee7b7' : '#fda4af'};">${f.title}</div>
-            <div style="font-size:11px; color:var(--text-muted);">${f.desc}</div>
+            <label class="field-lbl" for="pkt-src">Asal (Source)</label>
+            <select id="pkt-src"></select>
           </div>
-          <button class="btn ${f.fixed ? 'btn-ghost' : 'btn-emerald'}" type="button">${f.fixed ? 'Pulih' : 'Perbaiki'}</button>
-        `;
-        row.querySelector('button').addEventListener('click', () => {
-          f.fixed = !f.fixed;
-          pushLog(f.fixed ? 'log-ok' : 'log-warn', `${f.fixed ? 'Diperbaiki' : 'Gangguan aktif'}: ${f.title}`);
-          renderFaults();
-          renderInspector();
-        });
-        faultListEl.appendChild(row);
-      });
-    };
+          <div>
+            <label class="field-lbl" for="pkt-dst">Tujuan (Destination)</label>
+            <select id="pkt-dst"></select>
+          </div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <label class="field-lbl" for="pkt-type">Tipe Protokol</label>
+          <select id="pkt-type">
+            <option value="ICMP">ICMP Ping (Cyan)</option>
+            <option value="HTTP">HTTP Web (Emerald)</option>
+            <option value="DNS">DNS Query (Amber)</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button id="btn-send-pkt" class="btn btn-primary">▶ Kirim Paket</button>
+          <button id="btn-clear-log" class="btn">Bersihkan Log</button>
+        </div>
+        <div id="terminal" class="terminal">
+          <div class="log-line info">Siap menyimulasikan paket data. Sambungkan kabel terlebih dahulu atau gunakan "Auto-Sambung Topologi".</div>
+        </div>
+      </section>
+    </aside>
+  </div>
 
-    // LKPD checklist UI
-    const checksEl = document.getElementById('lkpd-checks');
-    LKPD_STEPS.forEach((txt, idx) => {
-      const lbl = document.createElement('label');
-      lbl.className = 'check-item';
-      lbl.innerHTML = `<input type="checkbox" data-step="${idx}" /><span>${txt}</span>`;
-      checksEl.appendChild(lbl);
-    });
-
-    // =====================================================================
-    // SIMULASI ANIMASI PAKET ICMP / HTTP
-    // =====================================================================
-    function buildPath(srcId, dstId) {
-      const ids = [srcId];
-      if (srcId !== 'switch' && dstId !== 'switch') ids.push('switch');
-      const srcSubnet = srcId.startsWith('pc-a') || srcId === 'teacher' ? 'A' : srcId === 'server' ? 'SRV' : 'B';
-      const dstSubnet = dstId.startsWith('pc-a') || dstId === 'teacher' ? 'A' : dstId === 'server' ? 'SRV' : 'B';
-      if (srcSubnet !== dstSubnet && srcId !== 'router' && dstId !== 'router') {
-        ids.push('router', 'switch');
-      }
-      ids.push(dstId);
-      return ids;
-    }
-
-    function spawnPacket(srcId, dstId, proto) {
-      const src = nodeMap.get(srcId)?.data;
-      const dst = nodeMap.get(dstId)?.data;
-      if (!src || !dst || srcId === dstId) {
-        pushLog('log-warn', 'Pilih Source dan Destination yang berbeda.');
-        return;
-      }
-
-      const pathIds = buildPath(srcId, dstId);
-      const uplinkBroken = !FAULTS.find((f) => f.id === 'link-uplink').fixed;
-      const wrongGw = (srcId === 'pc-a1' || dstId === 'pc-a1') && !FAULTS.find((f) => f.id === 'wrong-gw').fixed;
-      const serverDown = (srcId === 'server' || dstId === 'server') && !FAULTS.find((f) => f.id === 'server-down').fixed;
-
-      const needsRouter = pathIds.includes('router');
-      let dropAtIndex = -1;
-      let reason = '';
-
-      if (!src.power) {
-        dropAtIndex = 0;
-        reason = `${src.name} dalam kondisi OFF.`;
-      } else if (needsRouter && uplinkBroken) {
-        dropAtIndex = Math.max(1, pathIds.indexOf('router') - 1);
-        reason = 'DROP: Kabel Uplink Switch ↔ Router terputus.';
-      } else if (needsRouter && wrongGw) {
-        dropAtIndex = 1;
-        reason = 'DROP: Salah default gateway pada PC-A1 (192.168.10.99).';
-      } else if (!dst.power || (dstId === 'server' && serverDown)) {
-        dropAtIndex = pathIds.length - 2;
-        reason = `TIMEOUT: ${dst.name} tidak merespons.`;
-      }
-
-      const pts = pathIds.map((id) => {
-        const p = nodeMap.get(id).data.pos;
-        return new THREE.Vector3(p[0], 0.95, p[2]);
-      });
-      const curve = new THREE.CatmullRomCurve3(pts);
-
-      const pktMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.16, 14, 14),
-        new THREE.MeshBasicMaterial({ color: proto === 'HTTP' ? 0x22d3ee : 0xfbbf24 })
-      );
-      scene.add(pktMesh);
-
-      activePackets.push({
-        mesh: pktMesh,
-        curve,
-        t: 0,
-        speed: 0.42,
-        dropAt: dropAtIndex >= 0 ? dropAtIndex / Math.max(1, pathIds.length - 1) : 1.1,
-        proto,
-        src,
-        dst,
-        reason
-      });
-
-      pushLog('log-info', `${proto} ${src.ip} → ${dst.ip} (${pathIds.join(' → ')})`);
-    }
-
-    document.getElementById('btn-send-packet').addEventListener('click', () => {
-      spawnPacket(selSrc.value, selDst.value, document.getElementById('sel-proto').value);
-    });
-
-    document.getElementById('btn-clear-packets').addEventListener('click', () => {
-      while (activePackets.length) {
-        scene.remove(activePackets.pop().mesh);
-      }
-    });
-
-    // =====================================================================
-    // EVENT HANDLERS (TABS, CAMERA, POWER, RAYCAST, COPY)
-    // =====================================================================
-    const drawer = document.getElementById('drawer');
-    document.getElementById('btn-toggle-drawer').addEventListener('click', () => drawer.classList.toggle('open'));
-
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
-        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
-      });
-    });
-
-    const CAM_PRESETS = {
-      overview: { pos: [0, 7.6, 10.2], target: [0, 0.6, -0.3] },
-      top: { pos: [0, 12.8, 0.6], target: [0, 0.2, -0.2] },
-      subnetA: { pos: [-5.5, 4.2, 5.6], target: [-2.4, 0.6, 1.2] },
-      subnetB: { pos: [5.5, 4.2, 5.6], target: [2.4, 0.6, 1.2] },
-      core: { pos: [0, 4.2, 2.2], target: [0, 0.8, -2.5] }
-    };
-
-    document.querySelectorAll('[data-cam]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const p = CAM_PRESETS[btn.dataset.cam];
-        if (!p) return;
-        document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b === btn));
-        camLerp = { pos: new THREE.Vector3(...p.pos), target: new THREE.Vector3(...p.target) };
-      });
-    });
-
-    document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
-      labelsVisible = !labelsVisible;
-      e.currentTarget.classList.toggle('active', labelsVisible);
-      labelsLayer.classList.toggle('hidden', !labelsVisible);
-    });
-
-    document.getElementById('btn-toggle-cables').addEventListener('click', (e) => {
-      cablesVisible = !cablesVisible;
-      e.currentTarget.classList.toggle('active', cablesVisible);
-      cablesGroup.visible = cablesVisible;
-    });
-
-    document.getElementById('btn-toggle-power').addEventListener('click', () => {
-      const entry = nodeMap.get(selectedId);
-      if (!entry) return;
-      entry.data.power = !entry.data.power;
-      pushLog(entry.data.power ? 'log-ok' : 'log-warn', `Daya ${entry.data.name}: ${entry.data.power ? 'ON' : 'OFF'}`);
-      renderInspector();
-    });
-
-    document.getElementById('btn-set-source').addEventListener('click', () => {
-      if (selectedId === 'switch' || selectedId === 'router') {
-        showToast('Pilih host (PC/Server/Guru) sebagai Source.');
-        return;
-      }
-      selSrc.value = selectedId;
-      showToast(`Source diatur ke ${nodeMap.get(selectedId).data.name}`);
-    });
-
-    document.getElementById('btn-random-fault').addEventListener('click', () => {
-      FAULTS.forEach((f) => { f.fixed = Math.random() > 0.55; });
-      if (FAULTS.every((f) => f.fixed)) FAULTS[0].fixed = false;
-      pushLog('log-warn', 'Skenario gangguan acak diterapkan.');
-      renderFaults();
-      renderInspector();
-    });
-
-    document.getElementById('btn-fix-all').addEventListener('click', () => {
-      FAULTS.forEach((f) => { f.fixed = true; });
-      pushLog('log-ok', 'Semua gangguan telah diperbaiki.');
-      renderFaults();
-      renderInspector();
-    });
-
-    document.getElementById('btn-clear-log').addEventListener('click', () => { logBox.innerHTML = ''; });
-
-    document.getElementById('btn-copy-summary').addEventListener('click', () => {
-      const done = [...document.querySelectorAll('#lkpd-checks input:checked')].map((i) => Number(i.dataset.step) + 1);
-      const faultState = FAULTS.map((f) => `- ${f.title}: ${f.fixed ? 'FIXED' : 'ACTIVE'}`).join('\n');
-      const summary = [
-        'RINGKASAN PRAKTIK — TKJLab 3D Topologi Ruang Lab (3 JP)',
-        `Checklist selesai: ${done.length}/${LKPD_STEPS.length} (${done.join(', ') || '-'})`,
-        'Status Gangguan:',
-        faultState
-      ].join('\n');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(summary).then(() => showToast('Ringkasan LKPD disalin.')).catch(() => {});
-      }
-    });
-
-    // Raycasting klik node
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let downPos = { x: 0, y: 0 };
-    renderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
-    renderer.domElement.addEventListener('pointerup', (e) => {
-      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(pickables, false);
-      if (hits.length && hits[0].object.userData.nodeId) {
-        selectedId = hits[0].object.userData.nodeId;
-        renderInspector();
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // =====================================================================
-    // ANIMATION LOOP
-    // =====================================================================
-    const clock = new THREE.Clock();
-    const projVec = new THREE.Vector3();
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-
-      if (camLerp) {
-        camera.position.lerp(camLerp.pos, 0.08);
-        controls.target.lerp(camLerp.target, 0.08);
-        if (camera.position.distanceTo(camLerp.pos) < 0.03) camLerp = null;
-      }
-
-      for (let i = activePackets.length - 1; i >= 0; i--) {
-        const p = activePackets[i];
-        p.t += dt * p.speed;
-        const pos = p.curve.getPoint(Math.min(p.t, 1));
-        p.mesh.position.copy(pos);
-
-        if (p.t >= p.dropAt) {
-          pushLog('log-err', `${p.proto} ${p.src.ip} → ${p.dst.ip}: ${p.reason}`);
-          scene.remove(p.mesh);
-          activePackets.splice(i, 1);
-        } else if (p.t >= 1) {
-          pushLog('log-ok', `${p.proto} ${p.src.ip} → ${p.dst.ip}: REPLY OK (TTL=64, 1.4ms)`);
-          scene.remove(p.mesh);
-          activePackets.splice(i, 1);
-        }
-      }
-
-      if (labelsVisible) {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        nodeMap.forEach((entry, id) => {
-          projVec.set(entry.data.pos[0], entry.data.pos[1] + 0.65, entry.data.pos[2]).project(camera);
-          const visible = projVec.z < 1;
-          entry.labelEl.style.display = visible ? 'block' : 'none';
-          if (visible) {
-            entry.labelEl.style.left = `${(projVec.x * 0.5 + 0.5) * w}px`;
-            entry.labelEl.style.top = `${(-projVec.y * 0.5 + 0.5) * h}px`;
-            entry.labelEl.classList.toggle('selected', id === selectedId);
-          }
-        });
-      }
-
-      controls.update();
-      renderer.render(scene, camera);
-    }
-
-    renderFaults();
-    renderInspector();
-    pushLog('log-info', 'Lab Topologi siap. Skenario gangguan aktif di tab Gangguan.');
-    animate();
-  </script>
+  <!-- Footer -->
   <footer class="site-footer">
       <div>
         <strong>&copy; 2026 Asgetaravia-Astuhariani</strong> &bull; TKJLab 3D Portal
@@ -1308,5 +462,589 @@
       </div>
     </footer>
   </main>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (function () {
+      // ============================================================
+      // DATA PERANGKAT RUANG LAB TKJ
+      // ============================================================
+      const DEVICE_DATA = {
+        pc1:    { id: 'pc1',    name: 'PC Klien 1',      type: 'PC Siswa', ip: '192.168.10.11', mask: '255.255.255.0', gw: '192.168.10.1', vlan: '10', pos: [-5.5, 0, 3.2] },
+        pc2:    { id: 'pc2',    name: 'PC Klien 2',      type: 'PC Siswa', ip: '192.168.10.12', mask: '255.255.255.0', gw: '192.168.10.1', vlan: '10', pos: [-2.0, 0, 3.2] },
+        pc3:    { id: 'pc3',    name: 'PC Klien 3',      type: 'PC Siswa', ip: '192.168.10.13', mask: '255.255.255.0', gw: '192.168.10.1', vlan: '10', pos: [1.5, 0, 3.2] },
+        pc4:    { id: 'pc4',    name: 'PC Klien 4',      type: 'PC Siswa', ip: '192.168.10.14', mask: '255.255.255.0', gw: '192.168.10.1', vlan: '10', pos: [-5.5, 0, 0.2] },
+        pc5:    { id: 'pc5',    name: 'PC Klien 5',      type: 'PC Siswa', ip: '192.168.10.15', mask: '255.255.255.0', gw: '192.168.10.1', vlan: '10', pos: [-2.0, 0, 0.2] },
+        pc6:    { id: 'pc6',    name: 'PC Klien 6',      type: 'PC Siswa', ip: '192.168.10.16', mask: '255.255.255.0', gw: '192.168.10.1', vlan: '10', pos: [1.5, 0, 0.2] },
+        guru:   { id: 'guru',   name: 'PC Guru',         type: 'PC Guru',  ip: '192.168.20.10', mask: '255.255.255.0', gw: '192.168.20.1', vlan: '20', pos: [-4.5, 0, -4.2] },
+        switch: { id: 'switch', name: 'Managed Switch',  type: 'Switch',   ip: '192.168.10.2',  mask: '255.255.255.0', gw: '192.168.10.1', vlan: 'trunk', pos: [6.2, 2.1, -3.5] },
+        router: { id: 'router', name: 'Router Gateway',  type: 'Router',   ip: '192.168.10.1',  mask: '255.255.255.0', gw: '10.0.0.1',     vlan: 'trunk', pos: [6.2, 3.0, -3.5] },
+        ap:     { id: 'ap',     name: 'Access Point AP', type: 'Wireless', ip: '192.168.30.5',  mask: '255.255.255.0', gw: '192.168.30.1', vlan: '30',    pos: [0, 4.75, -1.2] }
+      };
+
+      const state = {
+        mode: 'inspect',      // 'inspect' | 'utp' | 'fiber'
+        selectedDev: null,
+        pendingCableSrc: null,
+        cables: []            // { from, to, type, curve, mesh }
+      };
+
+      // ============================================================
+      // THREE.JS SETUP
+      // ============================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b14);
+      scene.fog = new THREE.FogExp2(0x070b14, 0.022);
+
+      const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 120);
+      camera.position.set(11.5, 9.5, 13.5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.set(0, 1.4, -0.5);
+      controls.minDistance = 4;
+      controls.maxDistance = 30;
+      controls.maxPolarAngle = Math.PI / 2 - 0.03;
+
+      // Pencahayaan Ruang Lab
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.95));
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      dirLight.position.set(10, 16, 12);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      dirLight.shadow.camera.left = -12;
+      dirLight.shadow.camera.right = 12;
+      dirLight.shadow.camera.top = 12;
+      dirLight.shadow.camera.bottom = -12;
+      scene.add(dirLight);
+
+      // Lantai Keramik / Grid
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(18, 13),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.78, metalness: 0.18 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(18, 18, 0x1e3a5f, 0x15253d);
+      grid.position.y = 0.01;
+      scene.add(grid);
+
+      // Dinding Semi-Transparan
+      const wallMat = new THREE.MeshPhysicalMaterial({
+        color: 0x1e293b,
+        transparent: true,
+        opacity: 0.24,
+        roughness: 0.3,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(18, 5.2), wallMat);
+      backWall.position.set(0, 2.6, -6.5);
+      scene.add(backWall);
+
+      const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(13, 5.2), wallMat);
+      rightWall.rotation.y = Math.PI / 2;
+      rightWall.position.set(9, 2.6, 0);
+      scene.add(rightWall);
+
+      // Helper Label Sprite
+      function makeLabel(text, colorHex = '#22d3ee') {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 56;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.85)';
+        ctx.strokeStyle = colorHex;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(4, 4, 248, 48, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 24px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, 128, 36);
+        const tex = new THREE.CanvasTexture(c);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+        sp.scale.set(1.9, 0.42, 1);
+        return sp;
+      }
+
+      // ============================================================
+      // BUILD 3D MODELS (PC KLIEN, GURU, SWITCH/ROUTER, AP)
+      // ============================================================
+      const deviceGroups = {};
+      const anchorPoints = {};
+      const clickables = [];
+
+      const deskMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+      const caseMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.5 });
+
+      function buildWorkstation(id, data, isGuru = false) {
+        const g = new THREE.Group();
+        g.position.set(data.pos[0], 0, data.pos[2]);
+        g.userData.deviceId = id;
+        scene.add(g);
+
+        const w = isGuru ? 2.6 : 1.9;
+        const d = isGuru ? 1.25 : 1.05;
+        const h = 0.95;
+
+        // Top meja
+        const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), deskMat);
+        top.position.y = h;
+        top.castShadow = true;
+        top.receiveShadow = true;
+        g.add(top);
+
+        // Kaki meja
+        const legGeo = new THREE.BoxGeometry(0.08, h, 0.08);
+        [[-w/2+0.1, -d/2+0.1], [w/2-0.1, -d/2+0.1], [-w/2+0.1, d/2-0.1], [w/2-0.1, d/2-0.1]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(legGeo, legMat);
+          leg.position.set(lx, h/2, lz);
+          g.add(leg);
+        });
+
+        // Monitor menyala
+        const monColor = isGuru ? 0x10b981 : 0x22d3ee;
+        const screen = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.56, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: monColor, emissiveIntensity: 0.55 })
+        );
+        screen.position.set(isGuru ? -0.2 : -0.15, h + 0.42, -0.15);
+        g.add(screen);
+
+        // Stand monitor
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.12), legMat);
+        stand.position.set(isGuru ? -0.2 : -0.15, h + 0.12, -0.15);
+        g.add(stand);
+
+        // Casing PC
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.62, 0.6), caseMat);
+        tower.position.set(w/2 - 0.3, h + 0.36, -0.05);
+        tower.castShadow = true;
+        g.add(tower);
+
+        // Keyboard
+        const kb = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.24), caseMat);
+        kb.position.set(isGuru ? -0.2 : -0.15, h + 0.07, 0.28);
+        g.add(kb);
+
+        const lbl = makeLabel(data.name, isGuru ? '#10b981' : '#22d3ee');
+        lbl.position.set(0, h + 1.15, 0);
+        g.add(lbl);
+
+        deviceGroups[id] = g;
+        anchorPoints[id] = new THREE.Vector3(data.pos[0], h + 0.3, data.pos[2] - 0.25);
+        clickables.push(g);
+      }
+
+      // Build PC Klien 1–6 & Guru
+      ['pc1', 'pc2', 'pc3', 'pc4', 'pc5', 'pc6'].forEach(id => buildWorkstation(id, DEVICE_DATA[id], false));
+      buildWorkstation('guru', DEVICE_DATA.guru, true);
+
+      // Build Wall Rack (Switch & Router)
+      const rackFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 2.3, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0x111c32, metalness: 0.65, roughness: 0.45 })
+      );
+      rackFrame.position.set(6.2, 2.5, -3.6);
+      rackFrame.castShadow = true;
+      scene.add(rackFrame);
+
+      function buildRackUnit(id, data, colorHex) {
+        const g = new THREE.Group();
+        g.position.set(...data.pos);
+        g.userData.deviceId = id;
+        scene.add(g);
+
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(1.85, 0.55, 0.92),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.55 })
+        );
+        g.add(box);
+
+        const led = new THREE.Mesh(
+          new THREE.BoxGeometry(1.4, 0.1, 0.06),
+          new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.4 })
+        );
+        led.position.set(0, 0, 0.47);
+        g.add(led);
+
+        const lbl = makeLabel(data.name, id === 'router' ? '#f59e0b' : '#22d3ee');
+        lbl.scale.set(1.7, 0.38, 1);
+        lbl.position.set(0, id === 'router' ? 0.62 : -0.62, 0.5);
+        g.add(lbl);
+
+        deviceGroups[id] = g;
+        anchorPoints[id] = new THREE.Vector3(data.pos[0] - 0.95, data.pos[1], data.pos[2]);
+        clickables.push(g);
+      }
+      buildRackUnit('switch', DEVICE_DATA.switch, 0x22d3ee);
+      buildRackUnit('router', DEVICE_DATA.router, 0xf59e0b);
+
+      // Build Access Point (Ceiling)
+      const apGroup = new THREE.Group();
+      apGroup.position.set(...DEVICE_DATA.ap.pos);
+      apGroup.userData.deviceId = 'ap';
+      scene.add(apGroup);
+
+      const apBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.45, 0.16, 24),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 })
+      );
+      apGroup.add(apBody);
+
+      const apRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.28, 0.03, 10, 24),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.5 })
+      );
+      apRing.rotation.x = Math.PI / 2;
+      apRing.position.y = -0.09;
+      apGroup.add(apRing);
+
+      const apLbl = makeLabel('Access Point', '#10b981');
+      apLbl.position.set(0, -0.55, 0);
+      apGroup.add(apLbl);
+
+      deviceGroups.ap = apGroup;
+      anchorPoints.ap = new THREE.Vector3(0, 4.65, -1.2);
+      clickables.push(apGroup);
+
+      // Highlight Ring saat memilih perangkat
+      const selectRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.65, 0.8, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide })
+      );
+      selectRing.rotation.x = -Math.PI / 2;
+      selectRing.visible = false;
+      scene.add(selectRing);
+
+      // ============================================================
+      // MANAJEMEN KABEL 3D (UTP / FIBER) & GRAFIK KONEKSI
+      // ============================================================
+      const cablesGroup = new THREE.Group();
+      scene.add(cablesGroup);
+
+      function addCableConnection(fromId, toId, type) {
+        if (fromId === toId) return;
+        const exists = state.cables.some(c =>
+          (c.from === fromId && c.to === toId) || (c.from === toId && c.to === fromId)
+        );
+        if (exists) {
+          logTerm(`Kabel antara ${DEVICE_DATA[fromId].name} dan ${DEVICE_DATA[toId].name} sudah terpasang.`, 'warn');
+          return;
+        }
+
+        const p1 = anchorPoints[fromId].clone();
+        const p2 = anchorPoints[toId].clone();
+        const mid = p1.clone().lerp(p2, 0.5);
+        mid.y = Math.max(p1.y, p2.y) + (fromId === 'ap' || toId === 'ap' ? 0.35 : 0.75);
+
+        const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
+        const colorHex = type === 'fiber' ? 0xf59e0b : 0x22d3ee;
+        const mesh = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 32, type === 'fiber' ? 0.042 : 0.036, 8, false),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35 })
+        );
+        cablesGroup.add(mesh);
+
+        state.cables.push({ from: fromId, to: toId, type, curve, mesh });
+        document.getElementById('cable-count').textContent = `${state.cables.length} Kabel`;
+        logTerm(`[${type.toUpperCase()}] Tersambung: ${DEVICE_DATA[fromId].name} ↔ ${DEVICE_DATA[toId].name}`, 'ok');
+      }
+
+      function clearAllCables() {
+        state.cables.forEach(c => cablesGroup.remove(c.mesh));
+        state.cables = [];
+        state.pendingCableSrc = null;
+        selectRing.visible = false;
+        document.getElementById('cable-count').textContent = '0 Kabel';
+        logTerm('Semua kabel topologi berhasil dihapus.', 'warn');
+      }
+
+      function autoWireTopology() {
+        clearAllCables();
+        ['pc1', 'pc2', 'pc3', 'pc4', 'pc5', 'pc6', 'guru'].forEach(id => addCableConnection(id, 'switch', 'utp'));
+        addCableConnection('ap', 'switch', 'utp');
+        addCableConnection('switch', 'router', 'fiber');
+        logTerm('Auto-Sambung selesai! Semua klien & AP terhubung ke Switch, uplink Router menggunakan Fiber.', 'info');
+      }
+
+      // BFS cari jalur kabel terpendek antar 2 perangkat
+      function findCablePath(startId, endId) {
+        const queue = [[startId]];
+        const visited = new Set([startId]);
+        while (queue.length > 0) {
+          const path = queue.shift();
+          const node = path[path.length - 1];
+          if (node === endId) return path;
+          for (const c of state.cables) {
+            let next = null;
+            if (c.from === node) next = c.to;
+            else if (c.to === node) next = c.from;
+            if (next && !visited.has(next)) {
+              visited.add(next);
+              queue.push([...path, next]);
+            }
+          }
+        }
+        return null;
+      }
+
+      function getCableBetween(a, b) {
+        return state.cables.find(c => (c.from === a && c.to === b) || (c.from === b && c.to === a));
+      }
+
+      // ============================================================
+      // ANIMATED PACKET DOTS
+      // ============================================================
+      const activePackets = [];
+      const pktGeo = new THREE.SphereGeometry(0.14, 14, 14);
+
+      function spawnPacketDot(nodePath, protocol) {
+        const color = protocol === 'HTTP' ? 0x10b981 : (protocol === 'DNS' ? 0xf59e0b : 0x22d3ee);
+        const dot = new THREE.Mesh(pktGeo, new THREE.MeshBasicMaterial({ color }));
+        scene.add(dot);
+        activePackets.push({
+          mesh: dot,
+          path: nodePath,
+          segIdx: 0,
+          t: 0,
+          speed: 1.45
+        });
+      }
+
+      // ============================================================
+      // UI LOGIC & LOGGING
+      // ============================================================
+      const termEl = document.getElementById('terminal');
+      function logTerm(msg, level = 'info') {
+        const d = document.createElement('div');
+        d.className = `log-line ${level}`;
+        d.textContent = msg;
+        termEl.appendChild(d);
+        termEl.scrollTop = termEl.scrollHeight;
+      }
+
+      document.getElementById('btn-clear-log').addEventListener('click', () => {
+        termEl.innerHTML = '';
+        logTerm('Log dibersihkan.', 'info');
+      });
+
+      // Isi dropdown Source & Destination
+      const srcSel = document.getElementById('pkt-src');
+      const dstSel = document.getElementById('pkt-dst');
+      Object.values(DEVICE_DATA).forEach(d => {
+        srcSel.add(new Option(`${d.name} (VLAN ${d.vlan})`, d.id));
+        dstSel.add(new Option(`${d.name} (VLAN ${d.vlan})`, d.id));
+      });
+      srcSel.value = 'pc1';
+      dstSel.value = 'pc3';
+
+      // Mode selector
+      function setMode(m) {
+        state.mode = m;
+        state.pendingCableSrc = null;
+        selectRing.visible = false;
+        document.getElementById('mode-inspect').classList.toggle('selected', m === 'inspect');
+        document.getElementById('mode-utp').classList.toggle('selected', m === 'utp');
+        document.getElementById('mode-fiber').classList.toggle('selected-amber', m === 'fiber');
+        const label = m === 'inspect' ? 'Inspeksi' : (m === 'utp' ? 'Tarik UTP' : 'Tarik Fiber');
+        document.getElementById('hdr-mode').textContent = `Mode: ${label}`;
+        document.getElementById('cable-status').innerHTML =
+          m === 'inspect'
+            ? 'Mode Inspeksi aktif. Klik perangkat untuk melihat &amp; mengubah IP/VLAN.'
+            : `Mode <strong>Tarik ${m.toUpperCase()}</strong> aktif. Klik perangkat pertama lalu perangkat kedua.`;
+      }
+
+      document.getElementById('mode-inspect').addEventListener('click', () => setMode('inspect'));
+      document.getElementById('mode-utp').addEventListener('click', () => setMode('utp'));
+      document.getElementById('mode-fiber').addEventListener('click', () => setMode('fiber'));
+      document.getElementById('btn-auto-wire').addEventListener('click', autoWireTopology);
+      document.getElementById('btn-clear-cables').addEventListener('click', clearAllCables);
+
+      // Konfigurasi IP & VLAN
+      function loadInspector(id) {
+        state.selectedDev = id;
+        const d = DEVICE_DATA[id];
+        document.getElementById('cfg-dev-name').textContent = d.name;
+        document.getElementById('cfg-ip').value = d.ip;
+        document.getElementById('cfg-mask').value = d.mask;
+        document.getElementById('cfg-gw').value = d.gw;
+        document.getElementById('cfg-vlan').value = d.vlan;
+        ['cfg-ip', 'cfg-mask', 'cfg-gw', 'cfg-vlan', 'btn-save-cfg'].forEach(elId => {
+          document.getElementById(elId).disabled = false;
+        });
+        selectRing.position.set(d.pos[0], d.pos[1] + 0.05, d.pos[2]);
+        selectRing.visible = true;
+      }
+
+      document.getElementById('btn-save-cfg').addEventListener('click', () => {
+        if (!state.selectedDev) return;
+        const d = DEVICE_DATA[state.selectedDev];
+        d.ip = document.getElementById('cfg-ip').value.trim() || d.ip;
+        d.mask = document.getElementById('cfg-mask').value.trim() || d.mask;
+        d.gw = document.getElementById('cfg-gw').value.trim() || d.gw;
+        d.vlan = document.getElementById('cfg-vlan').value;
+        // Perbarui label dropdown
+        Array.from(srcSel.options).find(o => o.value === d.id).text = `${d.name} (VLAN ${d.vlan})`;
+        Array.from(dstSel.options).find(o => o.value === d.id).text = `${d.name} (VLAN ${d.vlan})`;
+        logTerm(`[CONFIG] ${d.name} diperbarui → IP: ${d.ip}, VLAN: ${d.vlan}`, 'ok');
+      });
+
+      // Kirim Paket Data
+      document.getElementById('btn-send-pkt').addEventListener('click', () => {
+        const srcId = srcSel.value;
+        const dstId = dstSel.value;
+        const proto = document.getElementById('pkt-type').value;
+        const src = DEVICE_DATA[srcId];
+        const dst = DEVICE_DATA[dstId];
+
+        if (srcId === dstId) {
+          logTerm('Sumber dan tujuan tidak boleh sama.', 'warn');
+          return;
+        }
+
+        const path = findCablePath(srcId, dstId);
+        if (!path) {
+          logTerm(`[GAGAL] Tidak ada jalur kabel fisik dari ${src.name} ke ${dst.name}.`, 'err');
+          return;
+        }
+
+        const sameVlan = src.vlan === dst.vlan || src.vlan === 'trunk' || dst.vlan === 'trunk';
+        const viaRouter = path.includes('router');
+        if (!sameVlan && !viaRouter) {
+          logTerm(`[DROP] ${src.name} (VLAN ${src.vlan}) ≠ ${dst.name} (VLAN ${dst.vlan}). Butuh jalur ke Router Gateway untuk Inter-VLAN Routing!`, 'err');
+          return;
+        }
+
+        spawnPacketDot(path, proto);
+        const latency = (0.8 + path.length * 0.65 + Math.random() * 0.9).toFixed(2);
+        logTerm(`[${proto}] ${src.name} (${src.ip}) → ${dst.name} (${dst.ip}) via [${path.join(' → ')}] • ${latency} ms OK`, 'ok');
+      });
+
+      // Raycasting klik perangkat 3D
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickables, true);
+        if (hits.length === 0) return;
+
+        let obj = hits[0].object;
+        while (obj && !obj.userData.deviceId) obj = obj.parent;
+        if (!obj || !obj.userData.deviceId) return;
+        const devId = obj.userData.deviceId;
+
+        if (state.mode === 'inspect') {
+          loadInspector(devId);
+        } else {
+          if (!state.pendingCableSrc) {
+            state.pendingCableSrc = devId;
+            selectRing.position.set(DEVICE_DATA[devId].pos[0], DEVICE_DATA[devId].pos[1] + 0.05, DEVICE_DATA[devId].pos[2]);
+            selectRing.visible = true;
+            document.getElementById('cable-status').innerHTML = `Sumber dipilih: <strong>${DEVICE_DATA[devId].name}</strong>. Klik perangkat kedua untuk menyambung kabel <strong>${state.mode.toUpperCase()}</strong>.`;
+          } else {
+            addCableConnection(state.pendingCableSrc, devId, state.mode);
+            state.pendingCableSrc = null;
+            selectRing.visible = false;
+            document.getElementById('cable-status').innerHTML = `Mode <strong>Tarik ${state.mode.toUpperCase()}</strong> aktif. Klik 2 perangkat berikutnya.`;
+          }
+        }
+      });
+
+      // Camera Presets
+      let camGoalPos = null;
+      let camGoalTarget = null;
+      function moveCam(pos, target, btnId) {
+        camGoalPos = new THREE.Vector3(...pos);
+        camGoalTarget = new THREE.Vector3(...target);
+        document.querySelectorAll('.cam-controls .cam-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(btnId).classList.add('active');
+      }
+
+      document.getElementById('cam-reset').addEventListener('click', () => moveCam([11.5, 9.5, 13.5], [0, 1.4, -0.5], 'cam-reset'));
+      document.getElementById('cam-top').addEventListener('click', () => moveCam([0, 17, 2.2], [0, 0, -0.5], 'cam-top'));
+      document.getElementById('cam-rack').addEventListener('click', () => moveCam([2.5, 3.8, 1.5], [6.2, 2.5, -3.5], 'cam-rack'));
+      document.getElementById('cam-guru').addEventListener('click', () => moveCam([-2.2, 3.4, -0.2], [-4.5, 1.1, -4.2], 'cam-guru'));
+
+      // ============================================================
+      // ANIMATION LOOP
+      // ============================================================
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        // Gerakkan animated packet dots
+        for (let i = activePackets.length - 1; i >= 0; i--) {
+          const p = activePackets[i];
+          const a = p.path[p.segIdx];
+          const b = p.path[p.segIdx + 1];
+          const cable = getCableBetween(a, b);
+          if (!cable) {
+            scene.remove(p.mesh);
+            activePackets.splice(i, 1);
+            continue;
+          }
+          p.t += dt * p.speed;
+          const forward = cable.from === a;
+          const u = Math.min(1, p.t);
+          cable.curve.getPointAt(forward ? u : 1 - u, p.mesh.position);
+          if (p.t >= 1) {
+            p.t = 0;
+            p.segIdx++;
+            if (p.segIdx >= p.path.length - 1) {
+              scene.remove(p.mesh);
+              activePackets.splice(i, 1);
+            }
+          }
+        }
+
+        if (camGoalPos && camGoalTarget) {
+          camera.position.lerp(camGoalPos, Math.min(1, dt * 5));
+          controls.target.lerp(camGoalTarget, Math.min(1, dt * 5));
+          if (camera.position.distanceTo(camGoalPos) < 0.05) {
+            camGoalPos = null;
+            camGoalTarget = null;
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      // Init default
+      autoWireTopology();
+      animate();
+    })();
+  </script>
 </body>
 </html>
