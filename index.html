@@ -876,7 +876,7 @@
         <span class="modal-hint">Visualisasi skematik mini — klik "Buka Lab" untuk kontrol penuh.</span>
         <div class="modal-actions">
           <button id="btn-modal-close-alt" class="btn btn-secondary" type="button">Tutup</button>
-          <a id="btn-modal-open" class="btn btn-primary" href="rack-server/index.html">Buka Lab</a>
+          <a id="btn-modal-open" class="btn btn-primary" href="rack-server/index.html" target="_blank" rel="noopener noreferrer">Buka Lab</a>
         </div>
       </div>
     </div>
@@ -1014,7 +1014,7 @@
             </div>
           </div>
           <div class="lab-actions">
-            <a class="btn btn-primary" href="${lab.href}">Buka Lab</a>
+            <a class="btn btn-primary" href="${lab.href}" target="_blank" rel="noopener noreferrer">Buka Lab</a>
             <button class="btn btn-secondary" type="button" data-preview-id="${lab.id}">Pratinjau 3D</button>
           </div>
         `;
@@ -1248,5 +1248,8 @@
     // Render awal
     renderLabs();
   </script>
+  modalOpen.addEventListener('click', () => {
+  closeModal();
+});
 </body>
 </html>
