@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
@@ -472,7 +472,7 @@
        LKPD & LOCAL HOSTING GUIDE
        ===================================================================== */
     .guide-section {
-      padding: 12px 0 64px;
+      padding: 12px 0 36px;
     }
 
     .guide-box {
@@ -552,6 +552,32 @@
       line-height: 1.55;
       overflow-x: auto;
       white-space: pre;
+    }
+
+    /* =====================================================================
+       FOOTER & COPYRIGHT
+       ===================================================================== */
+    .site-footer {
+      padding: 18px 0 40px;
+      border-top: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .site-footer strong {
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+
+    @media print {
+      .site-footer {
+        display: none;
+      }
     }
 
     .toast {
@@ -809,7 +835,7 @@
             <h3>Struktur Folder Offline (./libs/three/)</h3>
             <ul>
               <li><code>index.html</code> — Portal hub utama ini.</li>
-              <li><code>labs/perakitan-komputer-3d.html</code> — Lab Perakitan Komputer 3D.</li>
+              <li><code>perakitan-komputer-3d/index.html</code> — Lab Perakitan Komputer 3D.</li>
               <li><code>libs/three/three.module.js</code> — Modul inti Three.js lokal.</li>
               <li><code>libs/three/jsm/controls/OrbitControls.js</code> — Kontrol kamera orbit.</li>
             </ul>
@@ -841,9 +867,19 @@
 }</pre>
       </div>
     </section>
+
+    <!-- 5. FOOTER & COPYRIGHT -->
+    <footer class="site-footer">
+      <div>
+        <strong>&copy; 2026 Asgetaravia-Astuhariani</strong> &bull; TKJLab 3D Portal
+      </div>
+      <div>
+        Lisensi CC BY-NC 4.0 &bull; Edukasi SMK TKJ
+      </div>
+    </footer>
   </main>
 
-  <!-- 5. MODAL PRATINJAU 3D CEPAT -->
+  <!-- 6. MODAL PRATINJAU 3D CEPAT -->
   <div id="preview-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -866,7 +902,7 @@
         <span class="modal-hint">Visualisasi skematik mini — klik "Buka Lab" untuk kontrol penuh.</span>
         <div class="modal-actions">
           <button id="btn-modal-close-alt" class="btn btn-secondary" type="button">Tutup</button>
-          <a id="btn-modal-open" class="btn btn-primary" href="labs/perakitan-komputer-3d.html">Buka Lab</a>
+          <a id="btn-modal-open" class="btn btn-primary" href="perakitan-komputer-3d/">Buka Lab</a>
         </div>
       </div>
     </div>
@@ -1071,6 +1107,8 @@
       const manifest = {
         portal: 'TKJLab 3D Portal',
         version: '1.0.0',
+        copyright: 'Asgetaravia-Astuhariani',
+        license: 'CC BY-NC 4.0',
         offlineLibraryPath: './libs/three/three.module.js',
         labs: LABS.map(({ id, title, category, level, jp, href }) => ({
           id, title, category, level, jp, href
