@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TKJLab 3D — Simulasi Rack Server &amp; Jaringan (Offline)</title>
+
+  <style>
+    /* =====================================================================
+       RESET & VARIABEL TEMA GELAP MODERN (OFFLINE PURE CSS)
+       ===================================================================== */
+    :root {
+      --bg-base: #090d16;
+      --panel-bg: rgba(15, 23, 42, 0.86);
+      --panel-border: rgba(148, 163, 184, 0.2);
+      --card-bg: rgba(15, 23, 42, 0.65);
+      --card-sub-bg: rgba(30, 41, 59, 0.55);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-soft: #cbd5e1;
+      --accent-cyan: #22d3ee;
+      --accent-blue: #2563eb;
+      --accent-green: #22c55e;
+      --accent-emerald: #10b981;
+      --accent-sky: #38bdf8;
+      --accent-rose: #f43f5e;
+      --accent-amber: #fbbf24;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+
+    @keyframes statusPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    .animate-status {
+      animation: statusPulse 1.8s ease-in-out infinite;
+    }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       HEADER & BRAND BAR
+       ===================================================================== */
+    .brand-header {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      max-width: 100%;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.28);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0 0;
+      font-size: 11px;
+      color: var(--text-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Hint Banner */
+    .hint-banner {
+      display: none;
+      position: fixed;
+      top: 78px;
+      left: 16px;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .hint-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+    .hint-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: var(--accent-cyan);
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       MOBILE INFO BUTTON
+       ===================================================================== */
+    .btn-open-list {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 25;
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .btn-open-list:hover { background: rgba(30, 41, 59, 0.92); }
+
+    /* =====================================================================
+       BOTTOM CONTROL BAR
+       ===================================================================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nav-bar {
+      pointer-events: auto;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 16px;
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-group-cam {
+      padding-right: 8px;
+      border-right: 1px solid rgba(71, 85, 105, 0.7);
+    }
+
+    .nav-label {
+      display: none;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: 0 6px;
+    }
+
+    .cam-btn, .toggle-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cam-btn:hover { background: rgba(51, 65, 85, 0.75); color: #fff; }
+    .cam-btn-reset {
+      background: rgba(6, 182, 212, 0.18);
+      color: #67e8f9;
+      border-color: rgba(6, 182, 212, 0.25);
+    }
+    .cam-btn-reset:hover { background: rgba(6, 182, 212, 0.3); }
+
+    .toggle-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: #64748b;
+    }
+    .toggle-cables-on {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .toggle-cables-on .toggle-dot { background: #34d399; }
+
+    .toggle-door-on {
+      background: rgba(14, 165, 233, 0.2);
+      color: #7dd3fc;
+      border-color: rgba(14, 165, 233, 0.35);
+    }
+    .toggle-door-on .toggle-dot { background: #38bdf8; }
+
+    .toggle-off {
+      background: rgba(30, 41, 59, 0.8);
+      color: #94a3b8;
+      border-color: rgba(51, 65, 85, 0.8);
+    }
+
+    /* =====================================================================
+       RIGHT SIDE INFO PANEL (RESPONSIVE DRAWER)
+       ===================================================================== */
+    .info-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .info-panel.open {
+      transform: translateX(0);
+    }
+
+    .panel-header {
+      padding: 16px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-eyebrow {
+      margin: 0;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    .panel-title {
+      margin: 2px 0 0 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .panel-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .status-badge {
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid transparent;
+    }
+    .status-online {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .status-online .status-dot { background: #34d399; }
+    .status-offline {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+    .status-offline .status-dot { background: #fb7185; }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+    }
+
+    .btn-close-panel {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+    }
+    .btn-close-panel:hover { background: rgba(51, 65, 85, 0.6); color: #fff; }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      user-select: text;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 20px 0 8px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+    }
+    .empty-title { margin: 0; font-size: 14px; font-weight: 600; color: #e2e8f0; }
+    .empty-desc { margin: 4px 0 0 0; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+    .quick-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 6px;
+      text-align: left;
+    }
+    .quick-item {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(51, 65, 85, 0.75);
+      color: #e2e8f0;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .quick-item:hover {
+      background: rgba(51, 65, 85, 0.8);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+    .quick-item-name {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .quick-item-unit {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent-cyan);
+      flex-shrink: 0;
+    }
+
+    /* Detail Sections */
+    .details-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .detail-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .detail-role { color: var(--text-soft); font-weight: 500; }
+    .detail-unit {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid rgba(30, 41, 59, 0.95);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .card-label {
+      margin: 0 0 6px 0;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .card-text {
+      margin: 0;
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.55;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .spec-box {
+      background: var(--card-sub-bg);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .spec-box-full { grid-column: span 2; }
+    .spec-key { font-size: 10px; color: var(--text-muted); }
+    .spec-val { font-size: 12px; font-weight: 600; color: #f1f5f9; margin-top: 2px; word-break: break-word; }
+    .spec-val-mono { font-family: var(--font-mono); color: #67e8f9; }
+
+    .port-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .port-item {
+      background: rgba(30, 41, 59, 0.48);
+      border-radius: 9px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .port-info { min-width: 0; }
+    .port-name { font-family: var(--font-mono); font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .port-desc { font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .port-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      flex-shrink: 0;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-action {
+      border-radius: 11px;
+      padding: 9px 10px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      transition: background 0.16s ease, opacity 0.16s ease;
+    }
+    .btn-ping {
+      background: #06b6d4;
+      color: #020617;
+      box-shadow: 0 6px 16px rgba(6, 182, 212, 0.22);
+    }
+    .btn-ping:hover { background: #22d3ee; }
+
+    .btn-power-off {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+    .btn-power-off:hover { background: rgba(244, 63, 94, 0.28); }
+
+    .btn-power-on {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .btn-power-on:hover { background: rgba(16, 185, 129, 0.28); }
+
+    /* Console Ping */
+    .ping-wrap {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .ping-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .ping-head-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .btn-clear-ping {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .btn-clear-ping:hover { color: #e2e8f0; }
+    .ping-output {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: #34d399;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+    .ping-output.is-error { color: #fb7185; }
+    .ping-output.is-warn { color: #fcd34d; }
+
+    .btn-back-list {
+      width: 100%;
+      padding: 8px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px dashed #334155;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-back-list:hover { color: #e2e8f0; background: rgba(30, 41, 59, 0.5); }
+
+    /* =====================================================================
+       OVERLAY ERROR / FALLBACK OFFLINE THREE.JS
+       ===================================================================== */
+    .offline-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(9, 13, 22, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      user-select: text;
+    }
+    .offline-card {
+      width: 100%;
+      max-width: 580px;
+      background: #0f172a;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .offline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      padding: 4px 10px;
+      border-radius: 9999px;
+      margin-bottom: 12px;
+    }
+    .offline-title {
+      margin: 0 0 8px 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .offline-desc {
+      margin: 0 0 14px 0;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+    .offline-code {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #7dd3fc;
+      overflow-x: auto;
+      margin: 0 0 14px 0;
+      white-space: pre;
+    }
+    .offline-steps {
+      margin: 0 0 16px 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.65;
+    }
+    .offline-steps code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #fcd34d;
+      background: rgba(30, 41, 59, 0.8);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .offline-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .btn-retry {
+      background: #06b6d4;
+      color: #020617;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-retry:hover { background: #22d3ee; }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS
+       ===================================================================== */
+    @media (min-width: 640px) {
+      .brand-header { top: 16px; left: 16px; right: auto; }
+      .brand-title { font-size: 16px; }
+      .brand-sub { font-size: 12px; }
+      .bottom-nav { bottom: 16px; left: 16px; right: auto; }
+      .nav-label { display: inline; }
+      .btn-open-list { top: 16px; right: 16px; }
+      .info-panel {
+        top: 16px;
+        right: 16px;
+        bottom: 16px;
+        width: 360px;
+        border-radius: 18px;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .hint-banner { display: block; }
+    }
+
+    @media (min-width: 1024px) {
+      .btn-open-list { display: none; }
+      .btn-close-panel { display: none; }
+      .info-panel { transform: translateX(0); }
+    }
+  </style>
+
+  <!-- Import Map Three.js (CDN agar langsung berjalan di Preview)
+       Untuk mode 100% OFFLINE di server lokal, ganti URL di bawah dengan:
+       "three": "./libs/three/three.module.js",
+       "three/addons/": "./libs/three/jsm/"
+  -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+<style id="hub-back-style">
+  .hub-back {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 999;
+    background: #171a23;
+    color: #38bdf8;
+    border: 1px solid #2a2f3a;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: .85rem;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: system-ui, sans-serif;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    transition: border-color .15s, color .15s;
+  }
+  .hub-back:hover { border-color: #4ade80; color: #4ade80; }
+</style>
+
+</head>
+<body>
+<a class="hub-back" href="../">← Semua Lab 3D</a>
+
+  <!-- Overlay Fallback jika Three.js lokal tidak ditemukan atau dibuka via file:// -->
+  <div id="offline-error-overlay" class="offline-overlay hidden" role="alert">
+    <div class="offline-card">
+      <div class="offline-badge">Peringatan Mode Offline</div>
+      <h2 id="offline-error-title" class="offline-title">Gagal Memuat Library Three.js Lokal</h2>
+      <p id="offline-error-desc" class="offline-desc">
+        Aplikasi ini berjalan 100% offline tanpa CDN. Pastikan file modul Three.js tersedia di folder lokal dan aplikasi dibuka melalui web server lokal (HTTP), bukan klik ganda langsung (<code>file://</code>).
+      </p>
+      <pre class="offline-code">tkjlab-3d/
+├── tkjlab-3d-rack-server.html
+└── libs/
+    └── three/
+        ├── three.module.js
+        └── jsm/
+            └── controls/
+                └── OrbitControls.js</pre>
+      <ol class="offline-steps">
+        <li>Salin <code>three.module.js</code> ke <code>./libs/three/three.module.js</code>.</li>
+        <li>Salin folder <code>examples/jsm/controls/OrbitControls.js</code> ke <code>./libs/three/jsm/controls/OrbitControls.js</code>.</li>
+        <li>Jalankan server lokal, misalnya: <code>python3 -m http.server 8000</code> lalu buka <code>http://localhost:8000/tkjlab-3d-rack-server.html</code>.</li>
+      </ol>
+      <div class="offline-actions">
+        <button class="btn-retry" onclick="location.reload()">Muat Ulang Halaman</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D Viewport Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Header Brand -->
+  <header class="brand-header">
+    <div class="glass-panel brand-card">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2">
+          <rect x="3" y="4" width="18" height="6" rx="1"></rect>
+          <rect x="3" y="14" width="18" height="6" rx="1"></rect>
+          <circle cx="7" cy="7" r="1" fill="#ffffff"></circle>
+          <circle cx="7" cy="17" r="1" fill="#ffffff"></circle>
+          <line x1="11" y1="7" x2="17" y2="7"></line>
+          <line x1="11" y1="17" x2="17" y2="17"></line>
+        </svg>
+      </div>
+      <div style="min-width:0">
+        <h1 class="brand-title">TKJLab 3D</h1>
+        <p class="brand-sub">Simulasi Rack Server &amp; Jaringan 19" • Offline</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick Hint -->
+  <div id="hint-banner" class="hint-banner">
+    <div class="glass-panel hint-card">
+      <span class="hint-dot"></span>
+      <span>Klik perangkat pada rack untuk melihat detail &amp; simulasi. Seret untuk memutar kamera.</span>
+    </div>
+  </div>
+
+  <!-- Mobile Open Info Button -->
+  <button id="btn-open-list" class="glass-panel btn-open-list" type="button">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+    </svg>
+    <span>Info</span>
+  </button>
+
+  <!-- Bottom Controls -->
+  <nav class="bottom-nav">
+    <div class="glass-panel nav-bar">
+      <div class="nav-group nav-group-cam">
+        <span class="nav-label">Kamera</span>
+        <button data-cam="front" class="cam-btn" type="button">Depan</button>
+        <button data-cam="side" class="cam-btn" type="button">Samping</button>
+        <button data-cam="top" class="cam-btn" type="button">Atas</button>
+        <button data-cam="reset" class="cam-btn cam-btn-reset" type="button">Reset</button>
+      </div>
+      <div class="nav-group">
+        <button id="btn-toggle-cables" class="toggle-btn toggle-cables-on" type="button">
+          <span class="toggle-dot"></span>
+          <span>Kabel UTP</span>
+        </button>
+        <button id="btn-toggle-door" class="toggle-btn toggle-door-on" type="button">
+          <span class="toggle-dot"></span>
+          <span>Pintu Kaca</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Right Side Info Panel -->
+  <aside id="info-panel" class="glass-panel info-panel">
+    <div class="panel-header">
+      <div style="min-width:0">
+        <p class="panel-eyebrow">Inspeksi Perangkat</p>
+        <h2 id="panel-title" class="panel-title">Pilih Perangkat</h2>
+      </div>
+      <div class="panel-header-actions">
+        <span id="panel-status-badge" class="status-badge status-online hidden">
+          <span class="status-dot animate-status"></span>
+          <span>Online</span>
+        </span>
+        <button id="btn-close-panel" class="btn-close-panel" type="button" aria-label="Tutup Panel">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel-body">
+      <!-- Empty State -->
+      <div id="panel-empty" class="empty-state">
+        <div class="empty-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"></path>
+          </svg>
+        </div>
+        <div>
+          <p class="empty-title">Belum ada perangkat dipilih</p>
+          <p class="empty-desc">Klik salah satu unit pada Rack Server 3D atau pilih dari daftar cepat di bawah ini.</p>
+        </div>
+        <div id="quick-device-list" class="quick-list"></div>
+      </div>
+
+      <!-- Device Details -->
+      <div id="panel-details" class="details-wrap hidden">
+        <div class="detail-meta-row">
+          <span id="detail-role" class="detail-role"></span>
+          <span id="detail-unit" class="detail-unit"></span>
+        </div>
+
+        <div class="card">
+          <h3 class="card-label">Fungsi Utama (TKJ)</h3>
+          <p id="detail-function" class="card-text"></p>
+        </div>
+
+        <div class="card">
+          <h3 class="card-label">Spesifikasi &amp; IP Default</h3>
+          <div class="spec-grid">
+            <div class="spec-box">
+              <div class="spec-key">Model</div>
+              <div id="detail-model" class="spec-val"></div>
+            </div>
+            <div class="spec-box">
+              <div class="spec-key">IP Address</div>
+              <div id="detail-ip" class="spec-val spec-val-mono"></div>
+            </div>
+            <div class="spec-box spec-box-full">
+              <div class="spec-key">Ringkasan Hardware</div>
+              <div id="detail-spec" class="spec-val" style="font-weight:400; color:#e2e8f0;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-label">Daftar Port Aktif</h3>
+          <ul id="detail-ports" class="port-list"></ul>
+        </div>
+
+        <div class="action-grid">
+          <button id="btn-ping" class="btn-action btn-ping" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path>
+            </svg>
+            <span>Simulasi Ping</span>
+          </button>
+          <button id="btn-power" class="btn-action btn-power-off" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636a9 9 0 11-12.728 0M12 3v9"></path>
+            </svg>
+            <span id="btn-power-text">Matikan Daya</span>
+          </button>
+        </div>
+
+        <div id="ping-console-wrap" class="ping-wrap hidden">
+          <div class="ping-head">
+            <span class="ping-head-label">Terminal Output — ICMP Ping</span>
+            <button id="btn-clear-ping" class="btn-clear-ping" type="button">Bersihkan</button>
+          </div>
+          <pre id="ping-console" class="ping-output"></pre>
+        </div>
+
+        <button id="btn-back-list" class="btn-back-list" type="button">Lihat Semua Perangkat Rack</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Pemeriksaan Protokol file:// dan Ketersediaan Three.js Lokal -->
+  <script>
+    window.__showOfflineError = function (title, message) {
+      const overlay = document.getElementById('offline-error-overlay');
+      const titleEl = document.getElementById('offline-error-title');
+      const descEl = document.getElementById('offline-error-desc');
+      if (title && titleEl) titleEl.textContent = title;
+      if (message && descEl) descEl.textContent = message;
+      if (overlay) overlay.classList.remove('hidden');
+    };
+
+    if (window.location.protocol === 'file:') {
+      window.__showOfflineError(
+        'Dibuka via file:// (ES Module Diblokir Browser)',
+        'Browser modern memblokir pemuatan ES Module lokal (./libs/three/three.module.js) jika file dibuka langsung dengan protokol file://. Jalankan web server lokal seperti Python http.server atau Nginx untuk membuka simulasi ini.'
+      );
+    } else {
+      window.__threeLoaded = false;
+      window.addEventListener('error', function (e) {
+        if (!window.__threeLoaded && String(e.message || '').toLowerCase().includes('module')) {
+          window.__showOfflineError(
+            'File ./libs/three/three.module.js Tidak Ditemukan',
+            'Pastikan folder ./libs/three/ berisi three.module.js dan jsm/controls/OrbitControls.js sesuai struktur di bawah ini.'
+          );
+        }
+      });
+      setTimeout(function () {
+        if (!window.__threeLoaded) {
+          window.__showOfflineError(
+            'Gagal Memuat Three.js dari Folder Lokal',
+            'File ./libs/three/three.module.js atau ./libs/three/jsm/controls/OrbitControls.js belum tersedia atau gagal dimuat oleh server lokal.'
+          );
+        }
+      }, 2200);
+    }
+  </script>
+
+  <!-- Main Three.js Application (Offline ES Module) -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // Tandai Three.js berhasil dimuat dari folder lokal
+    window.__threeLoaded = true;
+
+    // =========================================================================
+    // 1. DATA PERANGKAT JARINGAN (TKJLab 3D)
+    // =========================================================================
+    const DEVICES_DATA = [
+      {
+        id: 'router-core',
+        name: 'Router Core (MikroTik CCR)',
+        shortLabel: 'MIKROTIK CCR2004',
+        role: 'Gateway & Routing Utama',
+        unitLabel: 'U28–U29 (2U)',
+        model: 'CCR2004-16G-2S+',
+        ip: '192.168.10.1/24',
+        spec: '16x Gigabit Ethernet, 2x SFP+ 10G, CPU 4-Core 1.7GHz, RAM 4GB DDR4',
+        func: 'Mengatur lalu lintas antar-VLAN, NAT (Masquerade) ke ISP, DHCP Server, Firewall, serta manajemen bandwidth (Queue Tree/Simple Queue) untuk seluruh laboratorium TKJ.',
+        ports: [
+          { port: 'ether1 (WAN)', desc: 'Uplink ISP Fiber Optic', status: 'UP - 1 Gbps' },
+          { port: 'sfp-sfpplus1', desc: 'Trunk 10G ke Managed Switch', status: 'UP - 10 Gbps' },
+          { port: 'ether2 (MGMT)', desc: 'Akses Winbox / Admin', status: 'UP - 1 Gbps' },
+        ],
+        yPos: 1.76,
+        height: 0.14,
+        colorHex: '#2563eb',
+        power: true,
+        type: 'router',
+      },
+      {
+        id: 'patch-panel',
+        name: 'Patch Panel 24-Port Cat6',
+        shortLabel: 'CAT6 PATCH PANEL 24P',
+        role: 'Distribusi Kabel Terstruktur',
+        unitLabel: 'U24–U25 (1U)',
+        model: 'Belden / AMP 24-Port Cat6',
+        ip: 'Pasif (Layer 1)',
+        spec: '24x Keystone Jack RJ45 Cat6, mendukung frekuensi hingga 250 MHz (1G/10G Base-T)',
+        func: 'Menjadi titik terminasi rapi kabel horizontal UTP dari meja praktik siswa/wallplate sebelum dihubungkan ke Managed Switch menggunakan kabel patch cord pendek.',
+        ports: [
+          { port: 'Port 01–12', desc: 'Meja Praktik Siswa Baris A', status: 'Terminated' },
+          { port: 'Port 13–20', desc: 'Meja Praktik Siswa Baris B', status: 'Terminated' },
+          { port: 'Port 21–24', desc: 'Cadangan / Access Point Lab', status: 'Standby' },
+        ],
+        yPos: 1.50,
+        height: 0.085,
+        colorHex: '#475569',
+        power: true,
+        type: 'patch',
+      },
+      {
+        id: 'managed-switch',
+        name: 'Managed Switch 24-Port PoE',
+        shortLabel: 'MANAGED SWITCH 24P PoE+',
+        role: 'Distribusi & VLAN Switching',
+        unitLabel: 'U20–U22 (1U)',
+        model: 'CSS326 / Catalyst 2960-X',
+        ip: '192.168.10.2/24',
+        spec: '24x GbE PoE+ (370W budget), 4x SFP+ Uplink, Layer 2/3 Managed (VLAN 802.1Q)',
+        func: 'Menghubungkan seluruh workstation, Access Point, dan server dalam satu LAN. Mendukung segmentasi VLAN (Siswa, Guru, Server, Manajemen) serta STP/RSTP untuk mencegah loop.',
+        ports: [
+          { port: 'Gi0/1–Gi0/16', desc: 'Patch Cord ke Patch Panel', status: 'UP - 1 Gbps' },
+          { port: 'Gi0/23–Gi0/24', desc: 'Link ke Server Node 1 & 2', status: 'UP - 1 Gbps' },
+          { port: 'SFP+1', desc: 'Trunk VLAN ke Router Core', status: 'UP - 10 Gbps' },
+        ],
+        yPos: 1.32,
+        height: 0.095,
+        colorHex: '#0f172a',
+        power: true,
+        type: 'switch',
+      },
+      {
+        id: 'server-web',
+        name: 'Server Node 1 (Web & DNS)',
+        shortLabel: 'NODE-01 • DEBIAN WEB/DNS',
+        role: 'Layanan Web, DNS & DHCP',
+        unitLabel: 'U14–U17 (2U)',
+        model: 'Rackmount 2U • Debian 12',
+        ip: '192.168.20.10/24',
+        spec: 'Intel Xeon E-2356G, RAM 32GB ECC, 2x 1TB NVMe RAID-1, Dual GbE NIC',
+        func: 'Menjalankan layanan Nginx/Apache untuk portal ujian & LMS lokal sekolah, BIND9 DNS internal (domain .lab / .smk), serta repository paket Linux offline.',
+        ports: [
+          { port: 'eno1 (LAN)', desc: 'Terhubung ke Switch Port 23', status: 'UP - 1 Gbps' },
+          { port: 'TCP 80 / 443', desc: 'HTTP / HTTPS Web Server', status: 'LISTENING' },
+          { port: 'UDP 53', desc: 'BIND9 DNS Service', status: 'LISTENING' },
+        ],
+        yPos: 1.00,
+        height: 0.165,
+        colorHex: '#1e293b',
+        power: true,
+        type: 'server1',
+      },
+      {
+        id: 'server-db',
+        name: 'Server Node 2 (Proxmox / DB)',
+        shortLabel: 'NODE-02 • PROXMOX / DB',
+        role: 'Virtualisasi, Database & Backup',
+        unitLabel: 'U09–U12 (2U)',
+        model: 'Rackmount 2U • Proxmox VE',
+        ip: '192.168.20.20/24',
+        spec: 'AMD EPYC 4344P, RAM 64GB ECC, 4x 2TB SAS/SSD RAID-10, IPMI/BMC',
+        func: 'Host virtualisasi (VM & LXC Container) untuk simulasi server siswa, menyimpan database MariaDB/PostgreSQL terpusat, serta snapshot backup harian otomatis.',
+        ports: [
+          { port: 'eno1 (LAN)', desc: 'Terhubung ke Switch Port 24', status: 'UP - 1 Gbps' },
+          { port: 'TCP 8006', desc: 'Proxmox Web GUI', status: 'LISTENING' },
+          { port: 'TCP 3306', desc: 'MariaDB / MySQL Server', status: 'LISTENING' },
+        ],
+        yPos: 0.72,
+        height: 0.165,
+        colorHex: '#1e293b',
+        power: true,
+        type: 'server2',
+      },
+      {
+        id: 'ups-backup',
+        name: 'UPS Battery Backup 3000VA',
+        shortLabel: 'SMART-UPS 3000VA LCD',
+        role: 'Catu Daya Darurat & Stabilizer',
+        unitLabel: 'U01–U04 (3U)',
+        model: 'APC Smart-UPS SMT3000RM',
+        ip: '192.168.10.250/24',
+        spec: '3000VA / 2700W, Pure Sine Wave, NMC Card, Estimasi Backup ±25–40 menit',
+        func: 'Menjaga seluruh perangkat di dalam rack tetap menyala stabil saat terjadi lonjakan tegangan atau pemadaman listrik PLN, serta memberi waktu shutdown aman pada server.',
+        ports: [
+          { port: 'Output Group 1', desc: 'Router Core & Managed Switch', status: 'ON BATTERY OK' },
+          { port: 'Output Group 2', desc: 'Server Node 1 & Node 2', status: 'ON LINE' },
+          { port: 'NMC Ethernet', desc: 'Monitoring Daya & Suhu', status: 'UP - 100 Mbps' },
+        ],
+        yPos: 0.34,
+        height: 0.24,
+        colorHex: '#111827',
+        power: true,
+        type: 'ups',
+      },
+    ];
+
+    // =========================================================================
+    // 2. INISIALISASI SCENE, CAMERA, RENDERER & LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090d16);
+    scene.fog = new THREE.FogExp2(0x090d16, 0.095);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(1.9, 1.55, 2.75);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 1.05, 0);
+    controls.minDistance = 1.1;
+    controls.maxDistance = 6.5;
+    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+    const ambientLight = new THREE.AmbientLight(0xcbd5e1, 0.45);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.55);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(3.2, 4.5, 3.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 12;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x0ea5e9, 0.85);
+    rimLight.position.set(-3, 2.5, -2.5);
+    scene.add(rimLight);
+
+    const frontFillLight = new THREE.PointLight(0x60a5fa, 0.7, 5);
+    frontFillLight.position.set(0.4, 1.6, 1.8);
+    scene.add(frontFillLight);
+
+    const floorGeo = new THREE.PlaneGeometry(18, 18);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x0b1120,
+      roughness: 0.75,
+      metalness: 0.2,
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const gridHelper = new THREE.GridHelper(16, 32, 0x1e3a5f, 0x111c2e);
+    gridHelper.position.y = 0.002;
+    scene.add(gridHelper);
+
+    // =========================================================================
+    // 3. HELPER TEXTURE CANVAS (Label Perangkat Realistis)
+    // =========================================================================
+    function createFrontLabelTexture(device) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 192;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = device.colorHex;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+      ctx.lineWidth = 1;
+      for (let y = 0; y < canvas.height; y += 3) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#0a0f1c';
+      ctx.fillRect(0, 0, 42, canvas.height);
+      ctx.fillRect(canvas.width - 42, 0, 42, canvas.height);
+
+      ctx.fillStyle = '#64748b';
+      const screwYs = [38, canvas.height - 38];
+      [21, canvas.width - 21].forEach((sx) => {
+        screwYs.forEach((sy) => {
+          ctx.beginPath();
+          ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 28px Arial, sans-serif';
+      ctx.fillText(device.shortLabel, 68, 52);
+
+      if (device.type === 'router') {
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(68, 76, 170, 76);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = 'bold 18px monospace';
+        ctx.fillText('CCR2004', 82, 108);
+        ctx.font = '14px monospace';
+        ctx.fillText('192.168.10.1', 82, 134);
+
+        for (let i = 0; i < 12; i++) {
+          const px = 280 + i * 48;
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(px, 84, 34, 48);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px, 84, 34, 48);
+        }
+        for (let i = 0; i < 2; i++) {
+          const px = 875 + i * 44;
+          ctx.fillStyle = '#020617';
+          ctx.fillRect(px, 84, 36, 48);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.strokeRect(px, 84, 36, 48);
+        }
+      } else if (device.type === 'patch' || device.type === 'switch') {
+        const startX = 72;
+        const portW = 28;
+        const gap = 8;
+        for (let i = 0; i < 24; i++) {
+          const px = startX + i * (portW + gap) + (i >= 12 ? 20 : 0);
+          ctx.fillStyle = '#020617';
+          ctx.fillRect(px, 82, portW, 48);
+          ctx.strokeStyle = device.type === 'patch' ? '#94a3b8' : '#334155';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px, 82, portW, 48);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '13px monospace';
+          ctx.fillText(String(i + 1).padStart(2, '0'), px + 5, 152);
+        }
+      } else if (device.type === 'server1' || device.type === 'server2') {
+        const bays = device.type === 'server1' ? 4 : 6;
+        const bayW = device.type === 'server1' ? 170 : 120;
+        for (let i = 0; i < bays; i++) {
+          const bx = 70 + i * (bayW + 18);
+          ctx.fillStyle = '#0b1220';
+          ctx.fillRect(bx, 74, bayW, 88);
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, 74, bayW, 88);
+          ctx.fillStyle = '#1e293b';
+          for (let v = 0; v < 5; v++) {
+            ctx.fillRect(bx + 14, 92 + v * 12, bayW - 28, 5);
+          }
+        }
+      } else if (device.type === 'ups') {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(72, 76, 260, 82);
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(72, 76, 260, 82);
+        ctx.fillStyle = '#4ade80';
+        ctx.font = 'bold 24px monospace';
+        ctx.fillText('LOAD: 42%  220V', 90, 112);
+        ctx.font = '18px monospace';
+        ctx.fillText('BATT: 100%  36m', 90, 144);
+
+        ctx.fillStyle = '#090d16';
+        for (let g = 0; g < 16; g++) {
+          ctx.fillRect(380 + g * 34, 72, 18, 92);
+        }
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    // =========================================================================
+    // 4. MEMBANGUN RACK SERVER 19" 3D
+    // =========================================================================
+    const rackGroup = new THREE.Group();
+    scene.add(rackGroup);
+
+    const rackWidth = 0.82;
+    const rackHeight = 2.02;
+    const rackDepth = 0.84;
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.72 });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.8 });
+
+    const baseGeo = new THREE.BoxGeometry(rackWidth, 0.08, rackDepth);
+    const baseMesh = new THREE.Mesh(baseGeo, frameMat);
+    baseMesh.position.y = 0.04;
+    baseMesh.castShadow = true;
+    baseMesh.receiveShadow = true;
+    rackGroup.add(baseMesh);
+
+    const topMesh = new THREE.Mesh(baseGeo, frameMat);
+    topMesh.position.y = rackHeight - 0.04;
+    topMesh.castShadow = true;
+    topMesh.receiveShadow = true;
+    rackGroup.add(topMesh);
+
+    const postGeo = new THREE.BoxGeometry(0.055, rackHeight, 0.055);
+    [
+      [-rackWidth / 2 + 0.0275, -rackDepth / 2 + 0.0275],
+      [rackWidth / 2 - 0.0275, -rackDepth / 2 + 0.0275],
+      [-rackWidth / 2 + 0.0275, rackDepth / 2 - 0.0275],
+      [rackWidth / 2 - 0.0275, rackDepth / 2 - 0.0275],
+    ].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(postGeo, postMat);
+      post.position.set(px, rackHeight / 2, pz);
+      post.castShadow = true;
+      rackGroup.add(post);
+    });
+
+    const backPanel = new THREE.Mesh(
+      new THREE.BoxGeometry(rackWidth - 0.08, rackHeight - 0.14, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0x0a0f1c, roughness: 0.65, metalness: 0.6 })
+    );
+    backPanel.position.set(0, rackHeight / 2, -rackDepth / 2 + 0.02);
+    rackGroup.add(backPanel);
+
+    const sideFrameMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a, roughness: 0.5, metalness: 0.6, transparent: true, opacity: 0.28,
+    });
+    const sideGeo = new THREE.BoxGeometry(0.015, rackHeight - 0.14, rackDepth - 0.12);
+    const leftSide = new THREE.Mesh(sideGeo, sideFrameMat);
+    leftSide.position.set(-rackWidth / 2 + 0.015, rackHeight / 2, 0);
+    rackGroup.add(leftSide);
+
+    const rightSide = new THREE.Mesh(sideGeo, sideFrameMat);
+    rightSide.position.set(rackWidth / 2 - 0.015, rackHeight / 2, 0);
+    rackGroup.add(rightSide);
+
+    const glassDoorMat = new THREE.MeshPhysicalMaterial({
+      color: 0x7dd3fc, transparent: true, opacity: 0.16, roughness: 0.08, metalness: 0.1, transmission: 0.55, depthWrite: false,
+    });
+    const glassDoorGroup = new THREE.Group();
+    const glassPane = new THREE.Mesh(new THREE.BoxGeometry(rackWidth - 0.11, rackHeight - 0.16, 0.012), glassDoorMat);
+    glassPane.position.set(0, rackHeight / 2, rackDepth / 2 - 0.008);
+    glassDoorGroup.add(glassPane);
+
+    const handleMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.022, 0.18, 0.028),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.8, roughness: 0.2 })
+    );
+    handleMesh.position.set(rackWidth / 2 - 0.09, rackHeight / 2, rackDepth / 2 + 0.01);
+    glassDoorGroup.add(handleMesh);
+    rackGroup.add(glassDoorGroup);
+
+    // =========================================================================
+    // 5. PERANGKAT & LED DINAMIS
+    // =========================================================================
+    const interactiveMeshes = [];
+    const deviceObjects = new Map();
+    const blinkLeds = [];
+
+    const unitWidth = rackWidth - 0.13;
+    const unitDepth = rackDepth - 0.18;
+
+    DEVICES_DATA.forEach((dev) => {
+      const devGroup = new THREE.Group();
+      devGroup.position.set(0, dev.yPos, 0.015);
+      devGroup.userData = { deviceId: dev.id };
+
+      const chassisMat = new THREE.MeshStandardMaterial({ color: dev.colorHex, roughness: 0.42, metalness: 0.65 });
+      const frontMat = new THREE.MeshStandardMaterial({ map: createFrontLabelTexture(dev), roughness: 0.35, metalness: 0.45 });
+
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(unitWidth, dev.height, unitDepth),
+        [chassisMat, chassisMat, chassisMat, chassisMat, frontMat, chassisMat]
+      );
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData = { deviceId: dev.id };
+      devGroup.add(mesh);
+      interactiveMeshes.push(mesh);
+
+      const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(unitWidth + 0.018, dev.height + 0.018, unitDepth + 0.018));
+      const highlightBox = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0 }));
+      devGroup.add(highlightBox);
+
+      const leds = [];
+      const ledCount = dev.type === 'switch' ? 14 : dev.type === 'router' ? 6 : dev.type === 'ups' ? 3 : 4;
+      const ledGeo = new THREE.SphereGeometry(0.0065, 8, 8);
+
+      for (let i = 0; i < ledCount; i++) {
+        const isPowerLed = i === 0;
+        const ledColor = isPowerLed ? 0x22c55e : (dev.type === 'switch' ? 0x4ade80 : 0x38bdf8);
+        const led = new THREE.Mesh(ledGeo, new THREE.MeshBasicMaterial({ color: ledColor }));
+
+        if (dev.type === 'switch') {
+          led.position.set(-0.26 + i * 0.038, dev.height * 0.25, unitDepth / 2 + 0.004);
+        } else if (dev.type === 'router') {
+          led.position.set(-0.08 + i * 0.045, -dev.height * 0.28, unitDepth / 2 + 0.004);
+        } else {
+          led.position.set(0.24 + i * 0.024, dev.height * 0.25, unitDepth / 2 + 0.004);
+        }
+        devGroup.add(led);
+        leds.push({ mesh: led, baseColor: ledColor, isPowerLed });
+        if (!isPowerLed) {
+          blinkLeds.push({ deviceId: dev.id, mesh: led, baseColor: ledColor, phase: Math.random() * Math.PI * 2, speed: 3 + Math.random() * 5 });
+        }
+      }
+
+      rackGroup.add(devGroup);
+      deviceObjects.set(dev.id, { group: devGroup, mesh, leds, highlightBox, data: dev });
+    });
+
+    // =========================================================================
+    // 6. KABEL PATCH CORD UTP
+    // =========================================================================
+    const cablesGroup = new THREE.Group();
+    rackGroup.add(cablesGroup);
+
+    function createCable(points, colorHex, radius = 0.0065) {
+      const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+      const cable = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 24, radius, 8, false),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.48, metalness: 0.15 })
+      );
+      cablesGroup.add(cable);
+    }
+
+    const frontZ = unitDepth / 2 + 0.02;
+    for (let i = 0; i < 6; i++) {
+      const x = -0.24 + i * 0.065;
+      createCable([
+        [x, 1.50, frontZ],
+        [x, 1.46, frontZ + 0.06 + (i % 2) * 0.015],
+        [x, 1.36, frontZ + 0.06 + (i % 2) * 0.015],
+        [x, 1.32, frontZ],
+      ], 0x2563eb);
+    }
+    createCable([[0.24, 1.76, frontZ], [0.34, 1.66, frontZ + 0.075], [0.34, 1.42, frontZ + 0.075], [0.26, 1.32, frontZ]], 0xeab308, 0.008);
+    createCable([[0.27, 1.76, frontZ], [0.36, 1.62, frontZ + 0.085], [0.36, 1.40, frontZ + 0.085], [0.29, 1.32, frontZ]], 0xeab308, 0.007);
+    createCable([[0.18, 1.32, frontZ], [0.32, 1.22, frontZ + 0.065], [0.33, 1.06, frontZ + 0.065], [0.24, 1.00, frontZ]], 0x22c55e, 0.0075);
+    createCable([[0.21, 1.32, frontZ], [0.35, 1.18, frontZ + 0.085], [0.36, 0.80, frontZ + 0.085], [0.24, 0.72, frontZ]], 0x10b981, 0.0075);
+
+    // =========================================================================
+    // 7. STATE UI, RAYCASTING & INTERAKSI
+    // =========================================================================
+    let selectedDeviceId = null;
+    let cablesVisible = true;
+    let doorVisible = true;
+    let cameraLerpTarget = null;
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    const infoPanel = document.getElementById('info-panel');
+    const panelTitle = document.getElementById('panel-title');
+    const panelStatusBadge = document.getElementById('panel-status-badge');
+    const panelEmpty = document.getElementById('panel-empty');
+    const panelDetails = document.getElementById('panel-details');
+    const quickDeviceList = document.getElementById('quick-device-list');
+    const pingConsoleWrap = document.getElementById('ping-console-wrap');
+    const pingConsole = document.getElementById('ping-console');
+    const btnPower = document.getElementById('btn-power');
+    const btnPowerText = document.getElementById('btn-power-text');
+
+    DEVICES_DATA.forEach((dev) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quick-item';
+      btn.innerHTML = `
+        <span class="quick-item-name">${dev.name}</span>
+        <span class="quick-item-unit">${dev.unitLabel.split(' ')[0]}</span>
+      `;
+      btn.addEventListener('click', () => selectDevice(dev.id, true));
+      quickDeviceList.appendChild(btn);
+    });
+
+    function openPanelMobile() { infoPanel.classList.add('open'); }
+    function closePanelMobile() { infoPanel.classList.remove('open'); }
+
+    document.getElementById('btn-open-list').addEventListener('click', openPanelMobile);
+    document.getElementById('btn-close-panel').addEventListener('click', closePanelMobile);
+    document.getElementById('btn-back-list').addEventListener('click', () => {
+      selectedDeviceId = null;
+      updateHighlights();
+      panelEmpty.classList.remove('hidden');
+      panelDetails.classList.add('hidden');
+      panelStatusBadge.classList.add('hidden');
+      panelTitle.textContent = 'Pilih Perangkat';
+      pingConsoleWrap.classList.add('hidden');
+    });
+
+    function updateHighlights() {
+      deviceObjects.forEach((obj, id) => {
+        obj.highlightBox.material.opacity = id === selectedDeviceId ? 0.95 : 0.0;
+      });
+    }
+
+    function selectDevice(id, autoOpenDrawer = true) {
+      const obj = deviceObjects.get(id);
+      if (!obj) return;
+      selectedDeviceId = id;
+      updateHighlights();
+
+      const d = obj.data;
+      panelTitle.textContent = d.name;
+      panelEmpty.classList.add('hidden');
+      panelDetails.classList.remove('hidden');
+      panelStatusBadge.classList.remove('hidden');
+      pingConsoleWrap.classList.add('hidden');
+      pingConsole.textContent = '';
+
+      document.getElementById('detail-role').textContent = d.role;
+      document.getElementById('detail-unit').textContent = d.unitLabel;
+      document.getElementById('detail-function').textContent = d.func;
+      document.getElementById('detail-model').textContent = d.model;
+      document.getElementById('detail-ip').textContent = d.ip;
+      document.getElementById('detail-spec').textContent = d.spec;
+
+      const portsEl = document.getElementById('detail-ports');
+      portsEl.innerHTML = '';
+      d.ports.forEach((p) => {
+        const li = document.createElement('li');
+        li.className = 'port-item';
+        li.innerHTML = `
+          <div class="port-info">
+            <div class="port-name">${p.port}</div>
+            <div class="port-desc">${p.desc}</div>
+          </div>
+          <span class="port-badge">${p.status}</span>
+        `;
+        portsEl.appendChild(li);
+      });
+
+      refreshPowerUI(d.power);
+      if (autoOpenDrawer) openPanelMobile();
+    }
+
+    function refreshPowerUI(isOn) {
+      if (isOn) {
+        panelStatusBadge.className = 'status-badge status-online';
+        panelStatusBadge.innerHTML = '<span class="status-dot animate-status"></span><span>Online</span>';
+        btnPower.className = 'btn-action btn-power-off';
+        btnPowerText.textContent = 'Matikan Daya';
+      } else {
+        panelStatusBadge.className = 'status-badge status-offline';
+        panelStatusBadge.innerHTML = '<span class="status-dot"></span><span>Offline</span>';
+        btnPower.className = 'btn-action btn-power-on';
+        btnPowerText.textContent = 'Nyalakan Daya';
+      }
+    }
+
+    btnPower.addEventListener('click', () => {
+      if (!selectedDeviceId) return;
+      const obj = deviceObjects.get(selectedDeviceId);
+      obj.data.power = !obj.data.power;
+      const isOn = obj.data.power;
+      obj.leds.forEach((l) => {
+        l.mesh.material.color.setHex(isOn ? l.baseColor : 0x1e293b);
+      });
+      refreshPowerUI(isOn);
+    });
+
+    document.getElementById('btn-ping').addEventListener('click', () => {
+      if (!selectedDeviceId) return;
+      const d = deviceObjects.get(selectedDeviceId).data;
+      pingConsoleWrap.classList.remove('hidden');
+
+      if (d.ip.includes('Pasif')) {
+        pingConsole.className = 'ping-output is-warn';
+        pingConsole.textContent = 'Perangkat ini adalah komponen pasif (Layer 1).\nTidak memiliki IP Address untuk pengujian ICMP Ping.';
+        return;
+      }
+
+      const targetIp = d.ip.split('/')[0];
+      pingConsole.className = d.power ? 'ping-output' : 'ping-output is-error';
+      pingConsole.textContent = `PING ${targetIp} (${targetIp}): 56 data bytes\n`;
+      for (let i = 1; i <= 4; i++) {
+        setTimeout(() => {
+          if (d.power) {
+            const ms = (0.3 + Math.random() * 1.4).toFixed(2);
+            pingConsole.textContent += `64 bytes from ${targetIp}: icmp_seq=${i} ttl=64 time=${ms} ms\n`;
+          } else {
+            pingConsole.textContent += `Request timeout for icmp_seq=${i} (Host Offline)\n`;
+          }
+          if (i === 4) {
+            pingConsole.textContent += d.power
+              ? `--- ${targetIp} ping statistics ---\n4 packets transmitted, 4 received, 0% packet loss`
+              : `--- ${targetIp} ping statistics ---\n4 packets transmitted, 0 received, 100% packet loss`;
+          }
+        }, i * 320);
+      }
+    });
+
+    document.getElementById('btn-clear-ping').addEventListener('click', () => {
+      pingConsole.textContent = '';
+      pingConsoleWrap.classList.add('hidden');
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.abs(e.clientX - pointerDownPos.x) > 6 || Math.abs(e.clientY - pointerDownPos.y) > 6) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObjects(interactiveMeshes, false);
+      if (intersects.length > 0 && intersects[0].object.userData.deviceId) {
+        selectDevice(intersects[0].object.userData.deviceId, true);
+      }
+    });
+
+    // =========================================================================
+    // 8. PRESET KAMERA & TOGGLE
+    // =========================================================================
+    const CAMERA_PRESETS = {
+      front: { pos: new THREE.Vector3(0, 1.15, 2.75), target: new THREE.Vector3(0, 1.05, 0) },
+      side:  { pos: new THREE.Vector3(2.65, 1.2, 0.25), target: new THREE.Vector3(0, 1.05, 0) },
+      top:   { pos: new THREE.Vector3(0.01, 3.6, 0.8), target: new THREE.Vector3(0, 1.0, 0) },
+      reset: { pos: new THREE.Vector3(1.9, 1.55, 2.75), target: new THREE.Vector3(0, 1.05, 0) },
+    };
+
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = CAMERA_PRESETS[btn.dataset.cam];
+        if (preset) cameraLerpTarget = { pos: preset.pos.clone(), target: preset.target.clone() };
+      });
+    });
+
+    controls.addEventListener('start', () => { cameraLerpTarget = null; });
+
+    const btnCables = document.getElementById('btn-toggle-cables');
+    btnCables.addEventListener('click', () => {
+      cablesVisible = !cablesVisible;
+      cablesGroup.visible = cablesVisible;
+      btnCables.className = cablesVisible ? 'toggle-btn toggle-cables-on' : 'toggle-btn toggle-off';
+    });
+
+    const btnDoor = document.getElementById('btn-toggle-door');
+    btnDoor.addEventListener('click', () => {
+      doorVisible = !doorVisible;
+      glassDoorGroup.visible = doorVisible;
+      btnDoor.className = doorVisible ? 'toggle-btn toggle-door-on' : 'toggle-btn toggle-off';
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 9. ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      for (let i = 0; i < blinkLeds.length; i++) {
+        const b = blinkLeds[i];
+        const dev = deviceObjects.get(b.deviceId);
+        if (dev && dev.data.power) {
+          b.mesh.material.color.setHex(Math.sin(elapsed * b.speed + b.phase) > -0.15 ? b.baseColor : 0x0f172a);
+        }
+      }
+
+      if (cameraLerpTarget) {
+        camera.position.lerp(cameraLerpTarget.pos, 0.08);
+        controls.target.lerp(cameraLerpTarget.target, 0.08);
+        if (camera.position.distanceTo(cameraLerpTarget.pos) < 0.01 && controls.target.distanceTo(cameraLerpTarget.target) < 0.01) {
+          cameraLerpTarget = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

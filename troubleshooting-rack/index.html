@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TKJLab 3D — Mode Troubleshooting Rack Server 3D</title>
+  <style>
+    :root {
+      --bg-dark: #060b14;
+      --bg-panel: rgba(11, 18, 32, 0.96);
+      --bg-card: #111c30;
+      --bg-card-hover: #182742;
+      --border: #22324d;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --cyan: #06b6d4;
+      --cyan-glow: rgba(6, 182, 212, 0.35);
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --gold: #eab308;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: rgba(8, 14, 26, 0.98);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      box-shadow: 0 0 16px var(--cyan-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+
+    .brand-text .sub {
+      font-size: 10.5px;
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-family: var(--mono);
+    }
+
+    .badge.grade { color: #cbd5e1; }
+    .badge.jp { border-color: rgba(234, 179, 8, 0.55); background: rgba(234, 179, 8, 0.12); color: #fde047; }
+
+    .badge.st-online {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+    }
+
+    .badge.st-degraded {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+    }
+
+    .badge.st-critical {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      animation: pulseCrit 1s infinite;
+    }
+
+    @keyframes pulseCrit {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 3D Viewport */
+    .viewport-wrap {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      background: radial-gradient(circle at 50% 45%, #122136 0%, #060b14 82%);
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Camera Bar */
+    .cam-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      z-index: 12;
+      max-width: calc(100% - 24px);
+    }
+
+    .cam-btn {
+      background: rgba(11, 18, 32, 0.88);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.16s ease;
+    }
+
+    .cam-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    .cam-btn.active {
+      background: rgba(6, 182, 212, 0.22);
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    /* Floating Inspection Card */
+    .inspect-card {
+      position: absolute;
+      bottom: 40px;
+      left: 12px;
+      width: 315px;
+      max-width: calc(100% - 24px);
+      background: rgba(11, 18, 32, 0.95);
+      border: 1px solid rgba(6, 182, 212, 0.55);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      z-index: 18;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      display: none;
+    }
+
+    .inspect-card.visible {
+      display: block;
+    }
+
+    .inspect-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .inspect-head h3 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #67e8f9;
+    }
+
+    .inspect-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .inspect-status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      font-family: var(--mono);
+      margin-bottom: 7px;
+    }
+
+    .inspect-status.ok { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid var(--green); }
+    .inspect-status.err { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--red); }
+
+    .inspect-desc {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 9px;
+    }
+
+    .inspect-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    /* Hint Overlay */
+    .viewport-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      background: rgba(11, 18, 32, 0.8);
+      border: 1px solid rgba(34, 50, 77, 0.85);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Success Banner Modal inside Viewport */
+    .success-modal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 360px;
+      max-width: calc(100% - 32px);
+      background: rgba(7, 16, 28, 0.96);
+      border: 2px solid var(--green);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      z-index: 25;
+      box-shadow: 0 0 40px rgba(34, 197, 94, 0.35);
+      display: none;
+    }
+
+    .success-modal.visible {
+      display: block;
+    }
+
+    .success-modal h2 {
+      font-size: 17px;
+      color: #86efac;
+      margin-bottom: 8px;
+    }
+
+    .success-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .stat-box {
+      background: #0d1a2d;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px;
+    }
+
+    .stat-box .lbl { font-size: 10px; color: var(--text-muted); }
+    .stat-box .val { font-size: 16px; font-weight: 800; font-family: var(--mono); color: #67e8f9; margin-top: 2px; }
+
+    /* Side Control Panel */
+    .side-panel {
+      width: 400px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 13px;
+      gap: 11px;
+      z-index: 20;
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #e2e8f0;
+    }
+
+    /* SLA KPI Row */
+    .sla-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .kpi {
+      background: #0a1324;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .kpi .k-lbl {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .kpi .k-val {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 800;
+      margin-top: 3px;
+      color: #67e8f9;
+    }
+
+    .kpi .k-val.ok { color: #4ade80; }
+    .kpi .k-val.warn { color: #fbbf24; }
+    .kpi .k-val.err { color: #f87171; }
+
+    /* Buttons & Select */
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #091220;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    button.btn {
+      flex: 1;
+      min-width: 90px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    button.btn:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: var(--cyan);
+    }
+
+    button.btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    button.btn-success {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      border-color: transparent;
+      color: #052e16;
+    }
+
+    button.btn-warning {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: transparent;
+      color: #451a03;
+    }
+
+    /* Checklist */
+    .checklist {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: #0a1324;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+
+    .check-item.done {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(34, 197, 94, 0.1);
+      color: #bbf7d0;
+    }
+
+    .check-item.fault {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fecaca;
+    }
+
+    .check-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Terminal Audit Log */
+    .terminal {
+      background: #040811;
+      border: 1px solid #1e2f4a;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      height: 145px;
+      overflow-y: auto;
+      line-height: 1.5;
+      color: #94a3b8;
+    }
+
+    .log-line { margin-bottom: 3px; }
+    .log-line .ts { color: #475569; }
+    .log-line.info { color: #7dd3fc; }
+    .log-line.warn { color: #fbbf24; }
+    .log-line.err  { color: #f87171; }
+    .log-line.ok   { color: #4ade80; }
+
+    /* Footer */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 18px;
+      background: rgba(8, 14, 26, 0.98);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 30;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .viewport-wrap {
+        height: 46vh;
+        flex: none;
+      }
+      .side-panel {
+        width: 100%;
+        flex: 1;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+
+<style id="hub-back-style">
+  .hub-back {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 999;
+    background: #171a23;
+    color: #38bdf8;
+    border: 1px solid #2a2f3a;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: .85rem;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: system-ui, sans-serif;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    transition: border-color .15s, color .15s;
+  }
+  .hub-back:hover { border-color: #4ade80; color: #4ade80; }
+</style>
+
+</head>
+<body>
+<a class="hub-back" href="../">← Semua Lab 3D</a>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">42U</div>
+      <div class="brand-text">
+        <h1>TKJLab 3D — Mode Troubleshooting Rack Server 3D</h1>
+        <div class="sub">Topologi &amp; Diagnostik • Fault Isolation • SLA • Audit</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge grade">XII</span>
+      <span class="badge jp">2 JP</span>
+      <span id="header-status" class="badge st-critical">CRITICAL</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- 3D Viewport -->
+    <div class="viewport-wrap">
+      <div id="canvas-container"></div>
+
+      <!-- Camera Quick Buttons -->
+      <div class="cam-controls">
+        <button class="cam-btn active" id="cam-reset">🔄 Reset View</button>
+        <button class="cam-btn" id="cam-switch">🔌 Fokus Switch</button>
+        <button class="cam-btn" id="cam-server">🖥️ Fokus Server</button>
+        <button class="cam-btn" id="cam-ups">🔋 Fokus UPS</button>
+      </div>
+
+      <!-- Floating Contextual Device Inspector -->
+      <div id="inspect-card" class="inspect-card">
+        <div class="inspect-head">
+          <h3 id="ins-title">Perangkat</h3>
+          <button class="inspect-close" id="ins-close" aria-label="Tutup">✕</button>
+        </div>
+        <span id="ins-badge" class="inspect-status ok">ONLINE</span>
+        <p id="ins-desc" class="inspect-desc"></p>
+        <div id="ins-actions" class="inspect-actions"></div>
+      </div>
+
+      <!-- Mission Success Modal -->
+      <div id="success-modal" class="success-modal">
+        <h2>✅ Seluruh Gangguan Teratasi!</h2>
+        <p style="font-size:12px;color:#cbd5e1;line-height:1.45;">
+          Audit selesai. Semua perangkat di Rack 42U kembali beroperasi normal dan layanan kembali memenuhi target SLA.
+        </p>
+        <div class="success-stats">
+          <div class="stat-box">
+            <div class="lbl">Waktu Penyelesaian</div>
+            <div class="val" id="suc-time">00:00</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">Skor SLA Akhir</div>
+            <div class="val" id="suc-sla">100%</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="suc-next">🎲 Misi Acak Berikutnya</button>
+          <button class="btn" id="suc-close">Tutup</button>
+        </div>
+      </div>
+
+      <div class="viewport-hint">
+        🖱️ Seret putar • Scroll zoom • Klik perangkat / kabel di dalam Rack 3D untuk inspeksi
+      </div>
+    </div>
+
+    <!-- Side Panel: Diagnostik, SLA & Audit -->
+    <aside class="side-panel">
+      <!-- Skenario Misi -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>🎯 Skenario Gangguan (Misi)</span>
+          <span id="mission-timer" style="font-family:var(--mono);color:#fde047;">00:00</span>
+        </div>
+        <select id="mission-select">
+          <option value="ups_down">Misi 1: UPS Mati (Daya Terputus)</option>
+          <option value="uplink_cut">Misi 2: Link Uplink Terputus</option>
+          <option value="host1_down">Misi 3: Host 1 Offline (Konflik IP / Crash)</option>
+          <option value="audit_all">Misi 4: Audit Lengkap (Multi-Fault)</option>
+        </select>
+        <div class="btn-row">
+          <button id="btn-random" class="btn btn-primary">🎲 Acak Misi</button>
+          <button id="btn-reset" class="btn">↺ Reset Skenario</button>
+        </div>
+      </section>
+
+      <!-- Indikator SLA & Status -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>📊 Status Jaringan &amp; SLA</span>
+          <span style="font-size:10px;color:#64748b;">Real-Time</span>
+        </div>
+        <div class="sla-grid">
+          <div class="kpi">
+            <div class="k-lbl">Status</div>
+            <div id="kpi-status" class="k-val err">CRITICAL</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">SLA Uptime</div>
+            <div id="kpi-sla" class="k-val err">42.0%</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">Perangkat OK</div>
+            <div id="kpi-nodes" class="k-val">1/5</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Checklist Fault Isolation -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>📋 Checklist Fault Isolation</span>
+          <span id="chk-count" style="font-family:var(--mono);font-size:10.5px;color:#67e8f9;">0/4</span>
+        </div>
+        <ul class="checklist">
+          <li id="chk-ups" class="check-item"><span class="check-dot">•</span><span>1. Cek Daya UPS (Bagian Bawah)</span></li>
+          <li id="chk-uplink" class="check-item"><span class="check-dot">•</span><span>2. Cek Link Fisik / Kabel Uplink</span></li>
+          <li id="chk-hosts" class="check-item"><span class="check-dot">•</span><span>3. Cek Status Host Server (IP/Service)</span></li>
+          <li id="chk-ping" class="check-item"><span class="check-dot">•</span><span>4. Verifikasi Konektivitas (Ping Test)</span></li>
+        </ul>
+      </section>
+
+      <!-- Terminal Log Audit -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>💻 Terminal Audit / Log Diagnostik</span>
+          <button id="btn-clear-log" style="background:none;border:none;color:#64748b;font-size:10.5px;cursor:pointer;">Bersihkan</button>
+        </div>
+        <div id="terminal" class="terminal"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <span>Simulasi Praktik TKJ • Troubleshooting &amp; Audit Rack Server 42U</span>
+    <span>edu77 — CC BY-NC 4.0</span>
+  </footer>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (function () {
+      // ============================================================
+      // STATE SIMULASI
+      // ============================================================
+      const state = {
+        mission: 'ups_down',
+        upsOn: true,
+        uplinkConnected: true,
+        host1Up: true,
+        host2Up: true,
+        pingVerified: false,
+        solved: false,
+        elapsedSec: 0,
+        slaScore: 100.0,
+        timerId: null,
+        selectedId: null
+      };
+
+      const MISSIONS = {
+        ups_down: {
+          name: 'Misi 1: UPS Mati (Daya Terputus)',
+          setup: { upsOn: false, uplinkConnected: true, host1Up: true, host2Up: true }
+        },
+        uplink_cut: {
+          name: 'Misi 2: Link Uplink Terputus',
+          setup: { upsOn: true, uplinkConnected: false, host1Up: true, host2Up: true }
+        },
+        host1_down: {
+          name: 'Misi 3: Host 1 Offline (Konflik IP / Crash)',
+          setup: { upsOn: true, uplinkConnected: true, host1Up: false, host2Up: true }
+        },
+        audit_all: {
+          name: 'Misi 4: Audit Lengkap (Multi-Fault)',
+          setup: { upsOn: false, uplinkConnected: false, host1Up: true, host2Up: false }
+        }
+      };
+
+      // ============================================================
+      // LOG TERMINAL
+      // ============================================================
+      const terminalEl = document.getElementById('terminal');
+      function logAudit(msg, level = 'info') {
+        const line = document.createElement('div');
+        line.className = `log-line ${level}`;
+        const m = String(Math.floor(state.elapsedSec / 60)).padStart(2, '0');
+        const s = String(state.elapsedSec % 60).padStart(2, '0');
+        line.innerHTML = `<span class="ts">[${m}:${s}]</span> ${msg}`;
+        terminalEl.appendChild(line);
+        terminalEl.scrollTop = terminalEl.scrollHeight;
+      }
+
+      document.getElementById('btn-clear-log').addEventListener('click', () => {
+        terminalEl.innerHTML = '';
+        logAudit('Log audit dibersihkan oleh teknisi.', 'info');
+      });
+
+      // ============================================================
+      // THREE.JS SETUP
+      // ============================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060b14);
+      scene.fog = new THREE.FogExp2(0x060b14, 0.032);
+
+      const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(4.5, 5.2, 10.5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.set(0, 3.0, 0);
+      controls.minDistance = 2.6;
+      controls.maxDistance = 18;
+      controls.maxPolarAngle = Math.PI / 2 - 0.03;
+
+      // Pencahayaan Data Center
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.85));
+
+      const mainLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      mainLight.position.set(6, 12, 9);
+      mainLight.castShadow = true;
+      mainLight.shadow.mapSize.set(1024, 1024);
+      scene.add(mainLight);
+
+      const rimLight = new THREE.PointLight(0x06b6d4, 1.2, 20);
+      rimLight.position.set(-5, 5, -3);
+      scene.add(rimLight);
+
+      // Floor
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(40, 40),
+        new THREE.MeshStandardMaterial({ color: 0x09111f, roughness: 0.85, metalness: 0.2 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(28, 28, 0x1e3a5f, 0x112138);
+      grid.position.y = 0.01;
+      scene.add(grid);
+
+      // ============================================================
+      // MODEL 3D: RACK SERVER 42U TERBUKA
+      // ============================================================
+      const rackGroup = new THREE.Group();
+      scene.add(rackGroup);
+
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.4 });
+      const railGeo = new THREE.BoxGeometry(0.16, 6.2, 0.16);
+      [[-1.65, -1.05], [1.65, -1.05], [-1.65, 1.05], [1.65, 1.05]].forEach(([x, z]) => {
+        const rail = new THREE.Mesh(railGeo, frameMat);
+        rail.position.set(x, 3.1, z);
+        rail.castShadow = true;
+        rackGroup.add(rail);
+      });
+
+      // Top & Base plates
+      const capGeo = new THREE.BoxGeometry(3.55, 0.18, 2.35);
+      const basePlate = new THREE.Mesh(capGeo, frameMat);
+      basePlate.position.set(0, 0.09, 0);
+      basePlate.receiveShadow = true;
+      rackGroup.add(basePlate);
+
+      const topPlate = new THREE.Mesh(capGeo, frameMat);
+      topPlate.position.set(0, 6.22, 0);
+      topPlate.castShadow = true;
+      rackGroup.add(topPlate);
+
+      // Label Rack 42U
+      function makeTag(text, bg = '#0f172a', fg = '#67e8f9') {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 56;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 256, 56);
+        ctx.fillStyle = fg;
+        ctx.font = 'bold 26px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, 128, 37);
+        const tex = new THREE.CanvasTexture(c);
+        return new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.32), new THREE.MeshBasicMaterial({ map: tex }));
+      }
+
+      const rackLabel = makeTag('RACK 42U • DC-01', '#0b1424', '#06b6d4');
+      rackLabel.position.set(0, 6.22, 1.19);
+      rackGroup.add(rackLabel);
+
+      // Helper klik raycasting
+      const clickables = [];
+      function registerDevice(meshGroup, id) {
+        meshGroup.userData.deviceId = id;
+        clickables.push(meshGroup);
+      }
+
+      const chassisMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.55 });
+      const frontMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 });
+
+      // ---------- 1. ISP ROUTER / GATEWAY (y = 5.45) ----------
+      const routerGroup = new THREE.Group();
+      routerGroup.position.set(0, 5.45, 0);
+      rackGroup.add(routerGroup);
+      registerDevice(routerGroup, 'ROUTER');
+
+      const rBody = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.52, 1.85), chassisMat);
+      rBody.castShadow = true;
+      routerGroup.add(rBody);
+
+      const rTag = makeTag('ISP ROUTER', '#172554', '#7dd3fc');
+      rTag.scale.set(0.7, 0.7, 1);
+      rTag.position.set(-0.85, 0, 0.94);
+      routerGroup.add(rTag);
+
+      const routerLed = new THREE.Mesh(
+        new THREE.SphereGeometry(0.06, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.8 })
+      );
+      routerLed.position.set(1.25, 0, 0.94);
+      routerGroup.add(routerLed);
+
+      // ---------- 2. CORE SWITCH 24-PORT (y = 4.65) ----------
+      const switchGroup = new THREE.Group();
+      switchGroup.position.set(0, 4.65, 0);
+      rackGroup.add(switchGroup);
+      registerDevice(switchGroup, 'SWITCH');
+
+      const swBody = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.56, 1.85), frontMat);
+      swBody.castShadow = true;
+      switchGroup.add(swBody);
+
+      const swTag = makeTag('CORE SWITCH', '#083344', '#22d3ee');
+      swTag.scale.set(0.7, 0.7, 1);
+      swTag.position.set(-0.92, 0.12, 0.94);
+      switchGroup.add(swTag);
+
+      const swLeds = [];
+      for (let i = 0; i < 12; i++) {
+        const led = new THREE.Mesh(
+          new THREE.BoxGeometry(0.07, 0.05, 0.05),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.6 })
+        );
+        led.position.set(-0.2 + i * 0.12, -0.05, 0.95);
+        switchGroup.add(led);
+        swLeds.push(led);
+      }
+
+      const uplinkLed = new THREE.Mesh(
+        new THREE.SphereGeometry(0.075, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.8 })
+      );
+      uplinkLed.position.set(1.32, 0.06, 0.95);
+      switchGroup.add(uplinkLed);
+
+      // ---------- 3. PATCH PANEL (y = 3.92) ----------
+      const patchGroup = new THREE.Group();
+      patchGroup.position.set(0, 3.92, 0);
+      rackGroup.add(patchGroup);
+
+      const pBody = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.42, 0.85), chassisMat);
+      pBody.position.z = 0.48;
+      patchGroup.add(pBody);
+
+      // ---------- 4. HOST 1 — WEB/APP SERVER (y = 2.95) ----------
+      const host1Group = new THREE.Group();
+      host1Group.position.set(0, 2.95, 0);
+      rackGroup.add(host1Group);
+      registerDevice(host1Group, 'HOST1');
+
+      const h1Body = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.85, 1.95), chassisMat);
+      h1Body.castShadow = true;
+      host1Group.add(h1Body);
+
+      const h1Tag = makeTag('HOST 1 • WEB', '#0f172a', '#e2e8f0');
+      h1Tag.scale.set(0.85, 0.85, 1);
+      h1Tag.position.set(-0.65, 0, 0.99);
+      host1Group.add(h1Tag);
+
+      const host1Led = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.8 })
+      );
+      host1Led.position.set(1.25, 0, 0.99);
+      host1Group.add(host1Led);
+
+      // ---------- 5. HOST 2 — DB SERVER (y = 1.95) ----------
+      const host2Group = new THREE.Group();
+      host2Group.position.set(0, 1.95, 0);
+      rackGroup.add(host2Group);
+      registerDevice(host2Group, 'HOST2');
+
+      const h2Body = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.85, 1.95), chassisMat);
+      h2Body.castShadow = true;
+      host2Group.add(h2Body);
+
+      const h2Tag = makeTag('HOST 2 • DB', '#0f172a', '#e2e8f0');
+      h2Tag.scale.set(0.85, 0.85, 1);
+      h2Tag.position.set(-0.65, 0, 0.99);
+      host2Group.add(h2Tag);
+
+      const host2Led = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.8 })
+      );
+      host2Led.position.set(1.25, 0, 0.99);
+      host2Group.add(host2Led);
+
+      // ---------- 6. UPS (Uninterruptible Power Supply) (y = 0.78) ----------
+      const upsGroup = new THREE.Group();
+      upsGroup.position.set(0, 0.78, 0);
+      rackGroup.add(upsGroup);
+      registerDevice(upsGroup, 'UPS');
+
+      const upsBody = new THREE.Mesh(
+        new THREE.BoxGeometry(3.15, 1.15, 2.0),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5, metalness: 0.45 })
+      );
+      upsBody.castShadow = true;
+      upsGroup.add(upsBody);
+
+      const upsLcdMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x06b6d4, emissiveIntensity: 0.9 });
+      const upsLcd = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.42, 0.08), upsLcdMat);
+      upsLcd.position.set(-0.6, 0.1, 1.01);
+      upsGroup.add(upsLcd);
+
+      const upsTag = makeTag('UPS 3000VA', '#111827', '#fde047');
+      upsTag.scale.set(0.75, 0.75, 1);
+      upsTag.position.set(0.6, 0.25, 1.01);
+      upsGroup.add(upsTag);
+
+      const upsPowerLed = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 2.0 })
+      );
+      upsPowerLed.position.set(1.25, -0.18, 1.02);
+      upsGroup.add(upsPowerLed);
+
+      // ---------- KABEL UPLINK (ROUTER <-> SWITCH) ----------
+      const uplinkGroup = new THREE.Group();
+      rackGroup.add(uplinkGroup);
+      registerDevice(uplinkGroup, 'UPLINK');
+
+      const uplinkMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, emissive: 0x000000 });
+      function buildUplinkCable(connected) {
+        while (uplinkGroup.children.length) uplinkGroup.remove(uplinkGroup.children[0]);
+        const curve = connected
+          ? new THREE.CatmullRomCurve3([
+              new THREE.Vector3(1.1, 5.45, 0.98),
+              new THREE.Vector3(1.65, 5.15, 1.38),
+              new THREE.Vector3(1.32, 4.68, 0.98)
+            ])
+          : new THREE.CatmullRomCurve3([
+              new THREE.Vector3(1.1, 5.45, 0.98),
+              new THREE.Vector3(1.9, 5.0, 1.65),
+              new THREE.Vector3(1.85, 4.25, 1.5)
+            ]);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.055, 8, false), uplinkMat);
+        uplinkGroup.add(tube);
+        uplinkMat.color.setHex(connected ? 0xfacc15 : 0xef4444);
+        uplinkMat.emissive.setHex(connected ? 0x000000 : 0x7f1d1d);
+      }
+      buildUplinkCable(true);
+
+      // Decorative Patch Cords
+      const patchMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.45 });
+      [-0.2, 0.04, 0.28, 0.52].forEach(x => {
+        const c = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(x, 4.55, 0.98),
+          new THREE.Vector3(x, 4.25, 1.25),
+          new THREE.Vector3(x, 3.95, 0.98)
+        ]);
+        rackGroup.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.028, 6, false), patchMat));
+      });
+
+      // ============================================================
+      // UPDATE VISUAL, STATUS, SLA & CHECKLIST
+      // ============================================================
+      function setLed(mesh, colorHex, intensity = 1.8) {
+        mesh.material.color.setHex(colorHex);
+        mesh.material.emissive.setHex(intensity > 0 ? colorHex : 0x000000);
+        mesh.material.emissiveIntensity = intensity;
+      }
+
+      function updateSystemUI() {
+        const upsOk = state.upsOn;
+        const uplinkOk = upsOk && state.uplinkConnected;
+        const h1Ok = upsOk && uplinkOk && state.host1Up;
+        const h2Ok = upsOk && uplinkOk && state.host2Up;
+
+        // 3D LEDs
+        setLed(upsPowerLed, upsOk ? 0x22c55e : 0xef4444, upsOk ? 2.0 : 1.6);
+        upsLcdMat.color.setHex(upsOk ? 0x06b6d4 : 0x1e293b);
+        upsLcdMat.emissive.setHex(upsOk ? 0x06b6d4 : 0x000000);
+        upsLcdMat.emissiveIntensity = upsOk ? 0.9 : 0;
+
+        setLed(routerLed, upsOk ? 0x22c55e : 0x334155, upsOk ? 1.8 : 0);
+        setLed(uplinkLed, uplinkOk ? 0x22c55e : 0xef4444, uplinkOk ? 1.8 : (upsOk ? 1.8 : 0));
+        swLeds.forEach((l, i) => setLed(l, upsOk ? (i % 3 === 0 ? 0x06b6d4 : 0x22c55e) : 0x334155, upsOk ? 1.4 : 0));
+        setLed(host1Led, (upsOk && state.host1Up) ? (uplinkOk ? 0x22c55e : 0xf59e0b) : 0xef4444, 1.8);
+        setLed(host2Led, (upsOk && state.host2Up) ? (uplinkOk ? 0x22c55e : 0xf59e0b) : 0xef4444, 1.8);
+        buildUplinkCable(state.uplinkConnected);
+
+        // Hitung perangkat sehat
+        let okCount = 0;
+        if (upsOk) okCount++;
+        if (upsOk) okCount++; // Router
+        if (uplinkOk) okCount++; // Switch Uplink
+        if (h1Ok) okCount++;
+        if (h2Ok) okCount++;
+
+        const allFixed = upsOk && state.uplinkConnected && state.host1Up && state.host2Up;
+        const headerSt = document.getElementById('header-status');
+        const kpiSt = document.getElementById('kpi-status');
+        const kpiSla = document.getElementById('kpi-sla');
+
+        state.slaScore = Math.max(0, (okCount / 5) * 100);
+        kpiSla.textContent = `${state.slaScore.toFixed(1)}%`;
+        document.getElementById('kpi-nodes').textContent = `${okCount}/5`;
+
+        if (allFixed) {
+          headerSt.className = 'badge st-online';
+          headerSt.textContent = 'ONLINE';
+          kpiSt.className = 'k-val ok';
+          kpiSt.textContent = 'ONLINE';
+          kpiSla.className = 'k-val ok';
+        } else if (!upsOk || !state.uplinkConnected) {
+          headerSt.className = 'badge st-critical';
+          headerSt.textContent = 'CRITICAL';
+          kpiSt.className = 'k-val err';
+          kpiSt.textContent = 'CRITICAL';
+          kpiSla.className = 'k-val err';
+        } else {
+          headerSt.className = 'badge st-degraded';
+          headerSt.textContent = 'DEGRADED';
+          kpiSt.className = 'k-val warn';
+          kpiSt.textContent = 'DEGRADED';
+          kpiSla.className = 'k-val warn';
+        }
+
+        // Update Checklist
+        function setChk(id, status, text) {
+          const el = document.getElementById(id);
+          el.className = `check-item ${status === 'done' ? 'done' : (status === 'fault' ? 'fault' : '')}`;
+          el.innerHTML = `<span class="check-dot">${status === 'done' ? '✓' : (status === 'fault' ? '!' : '•')}</span><span>${text}</span>`;
+        }
+        setChk('chk-ups', upsOk ? 'done' : 'fault', '1. Cek Daya UPS (Bagian Bawah)');
+        setChk('chk-uplink', state.uplinkConnected ? 'done' : 'fault', '2. Cek Link Fisik / Kabel Uplink');
+        setChk('chk-hosts', (state.host1Up && state.host2Up) ? 'done' : 'fault', '3. Cek Status Host Server (IP/Service)');
+        setChk('chk-ping', state.pingVerified ? 'done' : '', '4. Verifikasi Konektivitas (Ping Test)');
+
+        let doneTotal = (upsOk ? 1 : 0) + (state.uplinkConnected ? 1 : 0) + ((state.host1Up && state.host2Up) ? 1 : 0) + (state.pingVerified ? 1 : 0);
+        document.getElementById('chk-count').textContent = `${doneTotal}/4`;
+
+        if (allFixed && !state.solved) {
+          state.solved = true;
+          stopTimer();
+          logAudit('SELURUH GANGGUAN TERATASI! Jaringan kembali ONLINE.', 'ok');
+          const m = String(Math.floor(state.elapsedSec / 60)).padStart(2, '0');
+          const s = String(state.elapsedSec % 60).padStart(2, '0');
+          document.getElementById('suc-time').textContent = `${m}:${s}`;
+          document.getElementById('suc-sla').textContent = `${state.slaScore.toFixed(0)}%`;
+          document.getElementById('success-modal').classList.add('visible');
+        }
+      }
+
+      // ============================================================
+      // TIMER MISI
+      // ============================================================
+      function startTimer() {
+        stopTimer();
+        state.timerId = setInterval(() => {
+          state.elapsedSec++;
+          const m = String(Math.floor(state.elapsedSec / 60)).padStart(2, '0');
+          const s = String(state.elapsedSec % 60).padStart(2, '0');
+          document.getElementById('mission-timer').textContent = `${m}:${s}`;
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      function loadMission(key) {
+        const m = MISSIONS[key];
+        state.mission = key;
+        state.upsOn = m.setup.upsOn;
+        state.uplinkConnected = m.setup.uplinkConnected;
+        state.host1Up = m.setup.host1Up;
+        state.host2Up = m.setup.host2Up;
+        state.pingVerified = false;
+        state.solved = false;
+        state.elapsedSec = 0;
+        document.getElementById('mission-select').value = key;
+        document.getElementById('mission-timer').textContent = '00:00';
+        document.getElementById('success-modal').classList.remove('visible');
+        document.getElementById('inspect-card').classList.remove('visible');
+        terminalEl.innerHTML = '';
+        logAudit(`Memuat skenario: ${m.name}`, 'warn');
+        logAudit('Silakan inspeksi perangkat di dalam Rack 42U.', 'info');
+        startTimer();
+        updateSystemUI();
+      }
+
+      document.getElementById('mission-select').addEventListener('change', (e) => loadMission(e.target.value));
+      document.getElementById('btn-reset').addEventListener('click', () => loadMission(state.mission));
+      document.getElementById('btn-random').addEventListener('click', () => {
+        const keys = Object.keys(MISSIONS);
+        const pick = keys[Math.floor(Math.random() * keys.length)];
+        loadMission(pick);
+      });
+      document.getElementById('suc-next').addEventListener('click', () => {
+        const keys = Object.keys(MISSIONS);
+        const next = keys[(keys.indexOf(state.mission) + 1) % keys.length];
+        loadMission(next);
+      });
+      document.getElementById('suc-close').addEventListener('click', () => {
+        document.getElementById('success-modal').classList.remove('visible');
+      });
+
+      // ============================================================
+      // INSPEKSI PERANGKAT (RAYCASTING + AKSI KONTEKSTUAL)
+      // ============================================================
+      const inspectCard = document.getElementById('inspect-card');
+      const insTitle = document.getElementById('ins-title');
+      const insBadge = document.getElementById('ins-badge');
+      const insDesc = document.getElementById('ins-desc');
+      const insActions = document.getElementById('ins-actions');
+
+      document.getElementById('ins-close').addEventListener('click', () => {
+        inspectCard.classList.remove('visible');
+      });
+
+      function openInspector(id) {
+        state.selectedId = id;
+        inspectCard.classList.add('visible');
+        insActions.innerHTML = '';
+
+        if (id === 'UPS') {
+          insTitle.textContent = 'UPS 3000VA (Power Supply)';
+          insBadge.className = `inspect-status ${state.upsOn ? 'ok' : 'err'}`;
+          insBadge.textContent = state.upsOn ? 'DAYA AKTIF • 100%' : 'OFFLINE / MATI';
+          insDesc.textContent = state.upsOn
+            ? 'Suplai daya listrik ke seluruh perangkat rack berjalan stabil.'
+            : 'ALERT: Tombol power UPS dalam kondisi mati! Semua perangkat di atas kehilangan daya.';
+          logAudit(`Inspeksi UPS -> ${state.upsOn ? 'NORMAL' : 'MATI (FAULT)'}`, state.upsOn ? 'ok' : 'err');
+          if (!state.upsOn) {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-success';
+            btn.textContent = '⚡ Nyalakan UPS';
+            btn.onclick = () => {
+              state.upsOn = true;
+              logAudit('Aksi: Tombol Power UPS dinyalakan. Daya pulih.', 'ok');
+              updateSystemUI();
+              openInspector('UPS');
+            };
+            insActions.appendChild(btn);
+          }
+        } else if (id === 'UPLINK' || id === 'SWITCH') {
+          insTitle.textContent = id === 'UPLINK' ? 'Kabel Uplink (Fiber/UTP)' : 'Core Switch 24-Port';
+          const ok = state.upsOn && state.uplinkConnected;
+          insBadge.className = `inspect-status ${ok ? 'ok' : 'err'}`;
+          insBadge.textContent = !state.upsOn ? 'NO POWER' : (state.uplinkConnected ? 'LINK UP' : 'LINK DOWN / LEPAS');
+          insDesc.textContent = !state.upsOn
+            ? 'Perangkat mati karena UPS belum menyala.'
+            : (state.uplinkConnected
+                ? 'Kabel uplink dari ISP Router ke Core Switch terpasang rapat dan trafik aktif.'
+                : 'ALERT: Kabel uplink terlepas/longgar! Server tidak dapat menjangkau gateway/internet.');
+          logAudit(`Inspeksi ${insTitle.textContent} -> ${ok ? 'OK' : 'FAULT'}`, ok ? 'ok' : 'err');
+          if (!state.uplinkConnected) {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-warning';
+            btn.textContent = '🔌 Sambungkan Ulang Uplink';
+            btn.onclick = () => {
+              state.uplinkConnected = true;
+              logAudit('Aksi: Kabel uplink berhasil dipasang kembali ke port SFP Core Switch.', 'ok');
+              updateSystemUI();
+              openInspector(id);
+            };
+            insActions.appendChild(btn);
+          }
+        } else if (id === 'HOST1' || id === 'HOST2') {
+          const isH1 = id === 'HOST1';
+          const up = isH1 ? state.host1Up : state.host2Up;
+          insTitle.textContent = isH1 ? 'Host 1 — Web/App Server' : 'Host 2 — Database Server';
+          const ok = state.upsOn && state.uplinkConnected && up;
+          insBadge.className = `inspect-status ${ok ? 'ok' : 'err'}`;
+          insBadge.textContent = !state.upsOn ? 'NO POWER' : (!up ? 'OFFLINE / CRASH' : (!state.uplinkConnected ? 'NO UPLINK' : 'ONLINE'));
+          insDesc.textContent = !state.upsOn
+            ? 'Server mati akibat daya UPS terputus.'
+            : (!up
+                ? 'ALERT: Service terhenti atau terjadi konflik IP statis (192.168.10.10).'
+                : (!state.uplinkConnected
+                    ? 'Server menyala tetapi tidak bisa di-ping karena link uplink terputus.'
+                    : 'Server berjalan normal. Layanan merespons request dengan latensi < 2ms.'));
+          logAudit(`Inspeksi ${insTitle.textContent} -> ${ok ? 'ONLINE' : 'OFFLINE'}`, ok ? 'ok' : 'err');
+          if (!up) {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-primary';
+            btn.textContent = '🔧 Restart & Perbaiki IP';
+            btn.onclick = () => {
+              if (isH1) state.host1Up = true; else state.host2Up = true;
+              logAudit(`Aksi: Konfigurasi IP ${insTitle.textContent} diperbaiki & service di-restart.`, 'ok');
+              updateSystemUI();
+              openInspector(id);
+            };
+            insActions.appendChild(btn);
+          }
+        } else if (id === 'ROUTER') {
+          insTitle.textContent = 'ISP Router / Gateway';
+          insBadge.className = `inspect-status ${state.upsOn ? 'ok' : 'err'}`;
+          insBadge.textContent = state.upsOn ? 'GATEWAY AKTIF' : 'NO POWER';
+          insDesc.textContent = state.upsOn
+            ? 'Gateway utama menuju internet (IP: 10.0.0.1) dalam kondisi sehat.'
+            : 'Router mati karena daya dari UPS terputus.';
+          logAudit(`Inspeksi ISP Router -> ${state.upsOn ? 'OK' : 'NO POWER'}`, state.upsOn ? 'ok' : 'err');
+        }
+
+        // Tombol Ping universal
+        const pingBtn = document.createElement('button');
+        pingBtn.className = 'btn';
+        pingBtn.textContent = '📡 Cek Ping';
+        pingBtn.onclick = () => {
+          const allOk = state.upsOn && state.uplinkConnected && state.host1Up && state.host2Up;
+          if (allOk) {
+            state.pingVerified = true;
+            logAudit('PING 192.168.10.1: Reply 64 bytes, time=1.2ms (0% loss).', 'ok');
+          } else {
+            logAudit('PING 192.168.10.1: Request timed out (100% loss).', 'err');
+          }
+          updateSystemUI();
+        };
+        insActions.appendChild(pingBtn);
+      }
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickables, true);
+        if (hits.length > 0) {
+          let obj = hits[0].object;
+          while (obj && !obj.userData.deviceId) obj = obj.parent;
+          if (obj && obj.userData.deviceId) openInspector(obj.userData.deviceId);
+        }
+      });
+
+      // ============================================================
+      // CAMERA PRESETS
+      // ============================================================
+      let camGoalPos = null;
+      let camGoalTarget = null;
+      function moveCamera(pos, target) {
+        camGoalPos = new THREE.Vector3(...pos);
+        camGoalTarget = new THREE.Vector3(...target);
+      }
+
+      function setCamActive(id) {
+        document.querySelectorAll('.cam-controls .cam-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+      }
+
+      document.getElementById('cam-reset').addEventListener('click', () => { setCamActive('cam-reset'); moveCamera([4.5, 5.2, 10.5], [0, 3.0, 0]); });
+      document.getElementById('cam-switch').addEventListener('click', () => { setCamActive('cam-switch'); moveCamera([2.4, 5.0, 4.4], [0, 4.8, 0.3]); openInspector('SWITCH'); });
+      document.getElementById('cam-server').addEventListener('click', () => { setCamActive('cam-server'); moveCamera([2.6, 2.8, 4.8], [0, 2.4, 0.2]); openInspector('HOST1'); });
+      document.getElementById('cam-ups').addEventListener('click', () => { setCamActive('cam-ups'); moveCamera([2.4, 1.5, 4.6], [0, 0.85, 0.3]); openInspector('UPS'); });
+
+      // ============================================================
+      // ANIMATION LOOP
+      // ============================================================
+      const clock = new THREE.Clock();
+      let elapsed = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        elapsed += dt;
+
+        // Kedipan halus LED switch
+        if (state.upsOn) {
+          swLeds.forEach((l, i) => {
+            l.material.emissiveIntensity = Math.sin(elapsed * (4 + i)) > 0 ? 1.8 : 0.35;
+          });
+        }
+
+        if (camGoalPos && camGoalTarget) {
+          camera.position.lerp(camGoalPos, Math.min(1, dt * 5));
+          controls.target.lerp(camGoalTarget, Math.min(1, dt * 5));
+          if (camera.position.distanceTo(camGoalPos) < 0.05) {
+            camGoalPos = null;
+            camGoalTarget = null;
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      // Init default mission
+      loadMission('ups_down');
+      animate();
+    })();
+  </script>
+</body>
+</html>

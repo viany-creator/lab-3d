@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TKJLab 3D — Simulasi Crimping Kabel UTP (RJ45)</title>
+  <style>
+    :root {
+      --bg-dark: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --bg-card-hover: #283548;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: rgba(17, 24, 39, 0.95);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .badge.active-std {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+    }
+
+    .badge.status-pass {
+      border-color: var(--success);
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+    }
+
+    .badge.status-fail {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 3D Viewport */
+    .viewport-wrap {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0b1120 75%);
+      min-width: 0;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Camera Bar overlay */
+    .cam-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+
+    .cam-btn {
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.18s ease;
+    }
+
+    .cam-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--primary);
+      color: #7dd3fc;
+    }
+
+    /* Hint overlay */
+    .viewport-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Guide Drawer (collapsible) */
+    .guide-drawer {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 250px;
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      z-index: 12;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .guide-drawer.hidden {
+      display: none;
+    }
+
+    .guide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .guide-table th, .guide-table td {
+      padding: 4px 5px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      text-align: left;
+    }
+
+    .guide-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .color-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+
+    /* Side Control Panel */
+    .side-panel {
+      width: 390px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 14px;
+      gap: 12px;
+      z-index: 15;
+    }
+
+    .step-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      transition: border-color 0.2s ease;
+    }
+
+    .step-card.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .step-card.done {
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .step-card.active .step-num {
+      background: var(--primary);
+      color: #0b1120;
+      border-color: var(--primary);
+      font-weight: 800;
+    }
+
+    .step-card.done .step-num {
+      background: var(--success);
+      color: #052e16;
+      border-color: var(--success);
+      font-weight: 800;
+    }
+
+    .step-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+      line-height: 1.45;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button.btn {
+      flex: 1;
+      min-width: 90px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    button.btn:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: var(--primary);
+    }
+
+    button.btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.btn.selected {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--primary);
+      color: #7dd3fc;
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    button.btn-success {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      border-color: transparent;
+      color: #052e16;
+      font-weight: 700;
+    }
+
+    button.btn-warning {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: transparent;
+      color: #451a03;
+      font-weight: 700;
+    }
+
+    /* Wire Ordering Strip */
+    .wire-strip {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .wire-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #0f172a;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 2px 5px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .wire-slot:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .wire-slot.selected-wire {
+      border-color: #facc15;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+      transform: translateY(-3px);
+    }
+
+    .wire-slot.error-wire {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .wire-slot.ok-wire {
+      border-color: var(--success);
+    }
+
+    .wire-bar {
+      width: 14px;
+      height: 36px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      margin-bottom: 4px;
+    }
+
+    .wire-pin {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .wire-abbr {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 1px;
+    }
+
+    /* Result / Log Box */
+    .result-box {
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
+
+    .result-box.pass {
+      border-color: var(--success);
+      background: rgba(34, 197, 94, 0.12);
+      color: #bbf7d0;
+    }
+
+    .result-box.fail {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fecaca;
+    }
+
+    /* Footer */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 18px;
+      background: rgba(17, 24, 39, 0.95);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 20;
+    }
+
+    /* Striped swatches for UI */
+    .sw-wo { background: repeating-linear-gradient(135deg, #f8fafc 0px, #f8fafc 4px, #f97316 4px, #f97316 8px); }
+    .sw-o  { background: #f97316; }
+    .sw-wg { background: repeating-linear-gradient(135deg, #f8fafc 0px, #f8fafc 4px, #22c55e 4px, #22c55e 8px); }
+    .sw-b  { background: #2563eb; }
+    .sw-wb { background: repeating-linear-gradient(135deg, #f8fafc 0px, #f8fafc 4px, #2563eb 4px, #2563eb 8px); }
+    .sw-g  { background: #22c55e; }
+    .sw-wbr{ background: repeating-linear-gradient(135deg, #f8fafc 0px, #f8fafc 4px, #92400e 4px, #92400e 8px); }
+    .sw-br { background: #92400e; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .viewport-wrap {
+        height: 46vh;
+        flex: none;
+      }
+      .side-panel {
+        width: 100%;
+        flex: 1;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+      .guide-drawer {
+        width: 220px;
+      }
+    }
+  </style>
+
+<style id="hub-back-style">
+  .hub-back {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 999;
+    background: #171a23;
+    color: #38bdf8;
+    border: 1px solid #2a2f3a;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: .85rem;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: system-ui, sans-serif;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    transition: border-color .15s, color .15s;
+  }
+  .hub-back:hover { border-color: #4ade80; color: #4ade80; }
+</style>
+
+</head>
+<body>
+<a class="hub-back" href="../">← Semua Lab 3D</a>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">3D</div>
+      <div>
+        <h1>TKJLab 3D — Simulasi Crimping Kabel UTP (RJ45)</h1>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span id="badge-std" class="badge active-std">Standar: T568B • Straight-Through</span>
+      <span id="badge-status" class="badge">Status: Menyusun Kabel</span>
+      <button id="btn-toggle-guide" class="cam-btn">📖 Panduan Warna</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- 3D Viewport -->
+    <div class="viewport-wrap">
+      <div id="canvas-container"></div>
+
+      <!-- Camera Controls -->
+      <div class="cam-controls">
+        <button class="cam-btn" id="cam-reset">🔄 Reset View</button>
+        <button class="cam-btn" id="cam-rj45">🔍 Zoom Konektor</button>
+        <button class="cam-btn" id="cam-tester">💡 Lihat LAN Tester</button>
+      </div>
+
+      <div class="viewport-hint">
+        🖱️ Seret untuk putar • Scroll untuk zoom • Klik kanan untuk geser
+      </div>
+
+      <!-- Collapsible Guide Drawer -->
+      <div id="guide-drawer" class="guide-drawer hidden">
+        <div class="guide-header">
+          <span>Referensi T568A &amp; T568B</span>
+          <button id="btn-close-guide" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:14px;">✕</button>
+        </div>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Pin</th>
+              <th>T568A</th>
+              <th>T568B</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td><span class="color-dot sw-wg"></span>P-Hijau</td><td><span class="color-dot sw-wo"></span>P-Oranye</td></tr>
+            <tr><td>2</td><td><span class="color-dot sw-g"></span>Hijau</td><td><span class="color-dot sw-o"></span>Oranye</td></tr>
+            <tr><td>3</td><td><span class="color-dot sw-wo"></span>P-Oranye</td><td><span class="color-dot sw-wg"></span>P-Hijau</td></tr>
+            <tr><td>4</td><td><span class="color-dot sw-b"></span>Biru</td><td><span class="color-dot sw-b"></span>Biru</td></tr>
+            <tr><td>5</td><td><span class="color-dot sw-wb"></span>P-Biru</td><td><span class="color-dot sw-wb"></span>P-Biru</td></tr>
+            <tr><td>6</td><td><span class="color-dot sw-o"></span>Oranye</td><td><span class="color-dot sw-g"></span>Hijau</td></tr>
+            <tr><td>7</td><td><span class="color-dot sw-wbr"></span>P-Coklat</td><td><span class="color-dot sw-wbr"></span>P-Coklat</td></tr>
+            <tr><td>8</td><td><span class="color-dot sw-br"></span>Coklat</td><td><span class="color-dot sw-br"></span>Coklat</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:10px;color:#94a3b8;margin-top:6px;line-height:1.4;">
+          <strong>Straight-Through:</strong> Kedua ujung sama (A–A atau B–B).<br/>
+          <strong>Cross-Over:</strong> Ujung satu T568A, ujung lain T568B.
+        </p>
+      </div>
+    </div>
+
+    <!-- Side Control Panel -->
+    <aside class="side-panel">
+      <!-- Step 1 -->
+      <section id="step-1" class="step-card active">
+        <div class="step-title">
+          <span class="step-num">1</span>
+          <span>Pilih Target Standar &amp; Jenis Kabel</span>
+        </div>
+        <div class="step-desc">Tentukan standar susunan kabel yang akan dirakit pada konektor RJ45.</div>
+        <div class="btn-row" style="margin-bottom:6px;">
+          <button id="std-a" class="btn">T568A</button>
+          <button id="std-b" class="btn selected">T568B</button>
+        </div>
+        <div class="btn-row">
+          <button id="type-straight" class="btn selected">Straight-Through</button>
+          <button id="type-cross" class="btn">Cross-Over</button>
+        </div>
+      </section>
+
+      <!-- Step 2 -->
+      <section id="step-2" class="step-card active">
+        <div class="step-title">
+          <span class="step-num">2</span>
+          <span>Susun 8 Warna Kabel (Pin 1 → 8)</span>
+        </div>
+        <div class="step-desc">Klik <strong>dua kabel</strong> untuk menukar posisinya. Perubahan langsung terlihat pada objek 3D.</div>
+        <div id="wire-strip" class="wire-strip"></div>
+        <div class="btn-row">
+          <button id="btn-shuffle" class="btn">🔀 Acak Urutan</button>
+          <button id="btn-auto-sort" class="btn">✨ Auto-Susun (Bantu)</button>
+        </div>
+      </section>
+
+      <!-- Step 3 -->
+      <section id="step-3" class="step-card">
+        <div class="step-title">
+          <span class="step-num">3</span>
+          <span>Masukkan ke Konektor RJ45</span>
+        </div>
+        <div class="step-desc">Dorong kedelapan kabel lurus hingga ujungnya menyentuh bagian dalam konektor RJ45 transparan.</div>
+        <button id="btn-insert" class="btn btn-primary" style="width:100%;">➡️ Masukkan ke RJ45</button>
+      </section>
+
+      <!-- Step 4 -->
+      <section id="step-4" class="step-card">
+        <div class="step-title">
+          <span class="step-num">4</span>
+          <span>Lakukan Crimping</span>
+        </div>
+        <div class="step-desc">Gunakan tang crimping 3D untuk menekan 8 pin tembaga (gold pins) agar mengunci kabel.</div>
+        <button id="btn-crimp" class="btn btn-warning" style="width:100%;" disabled>🔧 Crimp Konektor</button>
+      </section>
+
+      <!-- Step 5 -->
+      <section id="step-5" class="step-card">
+        <div class="step-title">
+          <span class="step-num">5</span>
+          <span>Uji dengan LAN Tester 3D</span>
+        </div>
+        <div class="step-desc">Nyalakan LED 1–8 secara berurutan pada unit Master dan Remote untuk memeriksa koneksi.</div>
+        <button id="btn-test" class="btn btn-success" style="width:100%;" disabled>▶ Mulai Tes LAN Tester</button>
+        <div id="result-box" class="result-box" style="display:none;"></div>
+      </section>
+
+      <!-- Reset Button -->
+      <button id="btn-reset" class="btn" style="width:100%;margin-top:4px;">↺ Reset Simulasi</button>
+    </aside>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <span>Simulasi Praktik TKJ • Kabel UTP Cat6/Cat5e</span>
+    <span>edu77 — CC BY-NC 4.0</span>
+  </footer>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (function () {
+      // ============================================================
+      // DATA WARNA & STANDAR KABEL UTP
+      // ============================================================
+      const WIRES = {
+        wo:  { id: 'wo',  name: 'Putih-Oranye', abbr: 'P-O',  hex: '#f97316', striped: true,  swClass: 'sw-wo' },
+        o:   { id: 'o',   name: 'Oranye',       abbr: 'O',    hex: '#f97316', striped: false, swClass: 'sw-o' },
+        wg:  { id: 'wg',  name: 'Putih-Hijau',  abbr: 'P-H',  hex: '#22c55e', striped: true,  swClass: 'sw-wg' },
+        b:   { id: 'b',   name: 'Biru',         abbr: 'B',    hex: '#2563eb', striped: false, swClass: 'sw-b' },
+        wb:  { id: 'wb',  name: 'Putih-Biru',   abbr: 'P-B',  hex: '#2563eb', striped: true,  swClass: 'sw-wb' },
+        g:   { id: 'g',   name: 'Hijau',        abbr: 'H',    hex: '#22c55e', striped: false, swClass: 'sw-g' },
+        wbr: { id: 'wbr', name: 'Putih-Coklat', abbr: 'P-C',  hex: '#92400e', striped: true,  swClass: 'sw-wbr' },
+        br:  { id: 'br',  name: 'Coklat',       abbr: 'C',    hex: '#92400e', striped: false, swClass: 'sw-br' }
+      };
+
+      const STD_T568A = ['wg', 'g', 'wo', 'b', 'wb', 'o', 'wbr', 'br'];
+      const STD_T568B = ['wo', 'o', 'wg', 'b', 'wb', 'g', 'wbr', 'br'];
+
+      // State simulasi
+      let state = {
+        standard: 'T568B',       // 'T568A' | 'T568B'
+        cableType: 'straight',   // 'straight' | 'cross'
+        order: ['wo', 'wg', 'o', 'wb', 'b', 'g', 'br', 'wbr'], // sengaja acak awal
+        selectedIdx: null,
+        inserted: false,
+        crimped: false,
+        testing: false,
+        testResult: null
+      };
+
+      function getTargetOrder() {
+        return state.standard === 'T568A' ? STD_T568A : STD_T568B;
+      }
+
+      // Pemetaan pin Master -> Remote untuk Cross-Over (1<->3, 2<->6)
+      function getExpectedRemotePin(masterPinIdx) {
+        if (state.cableType === 'straight') return masterPinIdx;
+        const map = { 0: 2, 1: 5, 2: 0, 3: 3, 4: 4, 5: 1, 6: 6, 7: 7 };
+        return map[masterPinIdx];
+      }
+
+      // ============================================================
+      // SETUP THREE.JS
+      // ============================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f172a);
+
+      const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(0.5, 4.2, 8.8);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.set(0, 0.4, 0);
+      controls.minDistance = 2.5;
+      controls.maxDistance = 18;
+
+      // Pencahayaan terang & jelas agar warna belang mudah dibedakan
+      const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.95);
+      hemiLight.position.set(0, 12, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+      dirLight.position.set(5, 10, 7);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      scene.add(dirLight);
+
+      const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.55);
+      fillLight.position.set(-6, 4, -5);
+      scene.add(fillLight);
+
+      // Meja kerja / grid
+      const tableGeo = new THREE.PlaneGeometry(24, 16);
+      const tableMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.1 });
+      const table = new THREE.Mesh(tableGeo, tableMat);
+      table.rotation.x = -Math.PI / 2;
+      table.position.y = -0.8;
+      table.receiveShadow = true;
+      scene.add(table);
+
+      const grid = new THREE.GridHelper(20, 20, 0x334155, 0x263244);
+      grid.position.y = -0.79;
+      scene.add(grid);
+
+      // ============================================================
+      // TEKSTUR KABEL BELANG (CanvasTexture)
+      // ============================================================
+      const wireMaterials = {};
+      function createWireMaterial(wireDef) {
+        if (!wireDef.striped) {
+          return new THREE.MeshStandardMaterial({
+            color: wireDef.hex,
+            roughness: 0.42,
+            metalness: 0.08
+          });
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = wireDef.hex;
+        for (let i = -128; i < 256; i += 32) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + 16, 0);
+          ctx.lineTo(i - 48, 128);
+          ctx.lineTo(i - 64, 128);
+          ctx.closePath();
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 4);
+        return new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.42,
+          metalness: 0.08
+        });
+      }
+
+      Object.values(WIRES).forEach(w => {
+        wireMaterials[w.id] = createWireMaterial(w);
+      });
+
+      // ============================================================
+      // MODEL 3D: KABEL UTP & 8 INTI KABEL
+      // ============================================================
+      const assemblyGroup = new THREE.Group();
+      assemblyGroup.position.set(-1.3, 0.25, 0.8);
+      scene.add(assemblyGroup);
+
+      // Jaket luar kabel UTP
+      const jacketGeo = new THREE.CylinderGeometry(0.46, 0.46, 3.6, 28);
+      jacketGeo.rotateZ(Math.PI / 2);
+      const jacketMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.55, metalness: 0.1 });
+      const jacket = new THREE.Mesh(jacketGeo, jacketMat);
+      jacket.position.set(-3.1, 0, 0);
+      jacket.castShadow = true;
+      assemblyGroup.add(jacket);
+
+      // Label kecil pada jaket
+      const collarGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.12, 24);
+      collarGeo.rotateZ(Math.PI / 2);
+      const collar = new THREE.Mesh(collarGeo, new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 }));
+      collar.position.set(-1.3, 0, 0);
+      assemblyGroup.add(collar);
+
+      // 8 Inti kabel
+      const wireMeshes = [];
+      const wireGroup = new THREE.Group();
+      assemblyGroup.add(wireGroup);
+
+      const spacingZ = 0.22;
+      const wireLen = 2.6;
+      const wireGeo = new THREE.CylinderGeometry(0.072, 0.072, wireLen, 16);
+      wireGeo.rotateZ(Math.PI / 2);
+
+      for (let i = 0; i < 8; i++) {
+        const mesh = new THREE.Mesh(wireGeo, wireMaterials[state.order[i]]);
+        mesh.castShadow = true;
+        const zPos = (i - 3.5) * spacingZ;
+        mesh.position.set(0, 0, zPos);
+        wireGroup.add(mesh);
+        wireMeshes.push(mesh);
+      }
+
+      function update3DWires() {
+        for (let i = 0; i < 8; i++) {
+          const wId = state.order[i];
+          wireMeshes[i].material = wireMaterials[wId];
+        }
+      }
+
+      // ============================================================
+      // MODEL 3D: KONEKTOR RJ45 TRANSPARAN + 8 PIN TEMBAGA
+      // ============================================================
+      const rj45Group = new THREE.Group();
+      rj45Group.position.set(2.35, 0, 0);
+      assemblyGroup.add(rj45Group);
+
+      // Bodi transparan RJ45
+      const rjBodyGeo = new THREE.BoxGeometry(2.15, 0.92, 2.05);
+      const rjBodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.36,
+        roughness: 0.12,
+        metalness: 0.05,
+        depthWrite: false
+      });
+      const rjBody = new THREE.Mesh(rjBodyGeo, rjBodyMat);
+      rj45Group.add(rjBody);
+
+      // Outline tepi RJ45 agar bentuk transparan jelas
+      const rjEdges = new THREE.EdgesGeometry(rjBodyGeo);
+      const rjLine = new THREE.LineSegments(rjEdges, new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.7 }));
+      rj45Group.add(rjLine);
+
+      // Tuas pengunci (clip) di atas
+      const clipGeo = new THREE.BoxGeometry(1.1, 0.12, 0.55);
+      const clipMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.55,
+        roughness: 0.15
+      });
+      const clip = new THREE.Mesh(clipGeo, clipMat);
+      clip.position.set(-0.2, 0.62, 0);
+      clip.rotation.z = 0.22;
+      rj45Group.add(clip);
+
+      // 8 Pin Tembaga (gold pins)
+      const goldPins = [];
+      const pinGeo = new THREE.BoxGeometry(0.42, 0.22, 0.1);
+      const pinMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.9 });
+      for (let i = 0; i < 8; i++) {
+        const pin = new THREE.Mesh(pinGeo, pinMat);
+        const zPos = (i - 3.5) * spacingZ;
+        pin.position.set(0.55, 0.32, zPos);
+        rj45Group.add(pin);
+        goldPins.push(pin);
+      }
+
+      // ============================================================
+      // MODEL 3D: TANG CRIMPING SEDERHANA
+      // ============================================================
+      const crimperGroup = new THREE.Group();
+      crimperGroup.position.set(1.05, 2.8, 0.8);
+      crimperGroup.visible = false;
+      scene.add(crimperGroup);
+
+      const handleMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 });
+      const metalMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.85 });
+
+      const upperJaw = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.35, 2.2), metalMat);
+      upperJaw.position.set(0, 0.35, 0);
+      crimperGroup.add(upperJaw);
+
+      const lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 2.2), metalMat);
+      lowerJaw.position.set(0, -1.4, 0);
+      crimperGroup.add(lowerJaw);
+
+      const upperHandle = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.28, 0.5), handleMat);
+      upperHandle.position.set(2.0, 0.45, 0);
+      crimperGroup.add(upperHandle);
+
+      const lowerHandle = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.28, 0.5), handleMat);
+      lowerHandle.position.set(2.0, -1.4, 0);
+      crimperGroup.add(lowerHandle);
+
+      // ============================================================
+      // MODEL 3D: LAN TESTER (MASTER & REMOTE)
+      // ============================================================
+      const testerGroup = new THREE.Group();
+      testerGroup.position.set(0, 0.15, -2.9);
+      scene.add(testerGroup);
+
+      function createTesterUnit(labelText, xOffset) {
+        const unit = new THREE.Group();
+        unit.position.set(xOffset, 0, 0);
+
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(2.4, 1.9, 0.7),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.2 })
+        );
+        body.castShadow = true;
+        body.receiveShadow = true;
+        unit.add(body);
+
+        const face = new THREE.Mesh(
+          new THREE.BoxGeometry(2.15, 1.55, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 })
+        );
+        face.position.set(0, 0, 0.34);
+        unit.add(face);
+
+        // Label canvas
+        const lc = document.createElement('canvas');
+        lc.width = 256;
+        lc.height = 64;
+        const lctx = lc.getContext('2d');
+        lctx.fillStyle = '#0f172a';
+        lctx.fillRect(0, 0, 256, 64);
+        lctx.fillStyle = '#7dd3fc';
+        lctx.font = 'bold 28px Arial';
+        lctx.textAlign = 'center';
+        lctx.fillText(labelText, 128, 42);
+        const ltex = new THREE.CanvasTexture(lc);
+        const labelMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.7, 0.42),
+          new THREE.MeshBasicMaterial({ map: ltex })
+        );
+        labelMesh.position.set(0, 0.5, 0.39);
+        unit.add(labelMesh);
+
+        // 8 LED 1–8
+        const leds = [];
+        const ledGeo = new THREE.SphereGeometry(0.085, 16, 16);
+        for (let i = 0; i < 8; i++) {
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0x334155,
+            emissive: 0x000000,
+            emissiveIntensity: 0
+          });
+          const led = new THREE.Mesh(ledGeo, mat);
+          const lx = -0.82 + (i * 0.235);
+          led.position.set(lx, -0.15, 0.39);
+          unit.add(led);
+          leds.push(led);
+        }
+
+        // Nomor 1-8 canvas
+        const nc = document.createElement('canvas');
+        nc.width = 512;
+        nc.height = 64;
+        const nctx = nc.getContext('2d');
+        nctx.clearRect(0, 0, 512, 64);
+        nctx.fillStyle = '#94a3b8';
+        nctx.font = 'bold 28px Arial';
+        nctx.textAlign = 'center';
+        for (let i = 0; i < 8; i++) {
+          nctx.fillText(String(i + 1), 32 + i * 64, 42);
+        }
+        const ntex = new THREE.CanvasTexture(nc);
+        const numMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.9, 0.25),
+          new THREE.MeshBasicMaterial({ map: ntex, transparent: true })
+        );
+        numMesh.position.set(0, -0.45, 0.39);
+        unit.add(numMesh);
+
+        testerGroup.add(unit);
+        return leds;
+      }
+
+      const masterLeds = createTesterUnit('MASTER', -1.6);
+      const remoteLeds = createTesterUnit('REMOTE', 1.6);
+
+      function resetAllLeds() {
+        [...masterLeds, ...remoteLeds].forEach(led => {
+          led.material.color.setHex(0x334155);
+          led.material.emissive.setHex(0x000000);
+          led.material.emissiveIntensity = 0;
+        });
+      }
+
+      function setLedColor(led, hex) {
+        led.material.color.setHex(hex);
+        led.material.emissive.setHex(hex);
+        led.material.emissiveIntensity = 1.6;
+      }
+
+      // ============================================================
+      // ANIMASI SMOOTH (Insert, Crimp, Camera)
+      // ============================================================
+      let targetWireX = 0;
+      let targetPinY = 0.32;
+      let crimperAnimTime = 0;
+      let camGoalPos = null;
+      let camGoalTarget = null;
+
+      function moveCamera(pos, target) {
+        camGoalPos = new THREE.Vector3(...pos);
+        camGoalTarget = new THREE.Vector3(...target);
+      }
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = clock.getDelta();
+
+        // Gerakan kabel masuk ke RJ45
+        wireGroup.position.x += (targetWireX - wireGroup.position.x) * Math.min(1, dt * 6);
+        jacket.position.x += ((-3.1 + targetWireX) - jacket.position.x) * Math.min(1, dt * 6);
+        collar.position.x += ((-1.3 + targetWireX) - collar.position.x) * Math.min(1, dt * 6);
+
+        // Gerakan pin tembaga turun saat di-crimp
+        goldPins.forEach(pin => {
+          pin.position.y += (targetPinY - pin.position.y) * Math.min(1, dt * 10);
+        });
+
+        // Animasi tang crimping
+        if (crimperAnimTime > 0) {
+          crimperAnimTime -= dt;
+          crimperGroup.visible = true;
+          const phase = Math.sin((1 - Math.max(0, crimperAnimTime / 1.1)) * Math.PI);
+          upperJaw.position.y = 0.35 - phase * 0.55;
+          upperHandle.position.y = 0.45 - phase * 0.55;
+          crimperGroup.position.y = 1.15 - phase * 0.55;
+          if (crimperAnimTime <= 0) {
+            crimperGroup.visible = false;
+          }
+        }
+
+        // Smooth camera transition
+        if (camGoalPos && camGoalTarget) {
+          camera.position.lerp(camGoalPos, Math.min(1, dt * 5));
+          controls.target.lerp(camGoalTarget, Math.min(1, dt * 5));
+          if (camera.position.distanceTo(camGoalPos) < 0.05) {
+            camGoalPos = null;
+            camGoalTarget = null;
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      // ============================================================
+      // UI LOGIC & INTERAKSI
+      // ============================================================
+      const wireStripEl = document.getElementById('wire-strip');
+      const badgeStd = document.getElementById('badge-std');
+      const badgeStatus = document.getElementById('badge-status');
+      const resultBox = document.getElementById('result-box');
+
+      const btnInsert = document.getElementById('btn-insert');
+      const btnCrimp = document.getElementById('btn-crimp');
+      const btnTest = document.getElementById('btn-test');
+
+      function updateBadges() {
+        const typeLabel = state.cableType === 'straight' ? 'Straight-Through' : 'Cross-Over';
+        badgeStd.textContent = `Standar: ${state.standard} • ${typeLabel}`;
+      }
+
+      function renderWireStrip() {
+        wireStripEl.innerHTML = '';
+        const target = getTargetOrder();
+        state.order.forEach((wId, idx) => {
+          const w = WIRES[wId];
+          const slot = document.createElement('div');
+          slot.className = 'wire-slot';
+          if (state.selectedIdx === idx) slot.classList.add('selected-wire');
+          if (state.testResult !== null) {
+            if (wId === target[idx]) slot.classList.add('ok-wire');
+            else slot.classList.add('error-wire');
+          }
+          slot.title = `Pin ${idx + 1}: ${w.name} (Klik untuk tukar)`;
+          slot.innerHTML = `
+            <div class="wire-bar ${w.swClass}"></div>
+            <div class="wire-pin">${idx + 1}</div>
+            <div class="wire-abbr">${w.abbr}</div>
+          `;
+          slot.addEventListener('click', () => handleWireClick(idx));
+          wireStripEl.appendChild(slot);
+        });
+      }
+
+      function handleWireClick(idx) {
+        if (state.inserted || state.crimped || state.testing) return;
+        if (state.selectedIdx === null) {
+          state.selectedIdx = idx;
+        } else if (state.selectedIdx === idx) {
+          state.selectedIdx = null;
+        } else {
+          // Tukar posisi
+          const tmp = state.order[state.selectedIdx];
+          state.order[state.selectedIdx] = state.order[idx];
+          state.order[idx] = tmp;
+          state.selectedIdx = null;
+          state.testResult = null;
+          update3DWires();
+        }
+        renderWireStrip();
+      }
+
+      // Pilih Standar
+      document.getElementById('std-a').addEventListener('click', () => {
+        state.standard = 'T568A';
+        document.getElementById('std-a').classList.add('selected');
+        document.getElementById('std-b').classList.remove('selected');
+        state.testResult = null;
+        updateBadges();
+        renderWireStrip();
+      });
+
+      document.getElementById('std-b').addEventListener('click', () => {
+        state.standard = 'T568B';
+        document.getElementById('std-b').classList.add('selected');
+        document.getElementById('std-a').classList.remove('selected');
+        state.testResult = null;
+        updateBadges();
+        renderWireStrip();
+      });
+
+      document.getElementById('type-straight').addEventListener('click', () => {
+        state.cableType = 'straight';
+        document.getElementById('type-straight').classList.add('selected');
+        document.getElementById('type-cross').classList.remove('selected');
+        updateBadges();
+      });
+
+      document.getElementById('type-cross').addEventListener('click', () => {
+        state.cableType = 'cross';
+        document.getElementById('type-cross').classList.add('selected');
+        document.getElementById('type-straight').classList.remove('selected');
+        updateBadges();
+      });
+
+      // Acak & Auto-Susun
+      document.getElementById('btn-shuffle').addEventListener('click', () => {
+        if (state.inserted) return;
+        for (let i = state.order.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [state.order[i], state.order[j]] = [state.order[j], state.order[i]];
+        }
+        state.selectedIdx = null;
+        state.testResult = null;
+        update3DWires();
+        renderWireStrip();
+      });
+
+      document.getElementById('btn-auto-sort').addEventListener('click', () => {
+        if (state.inserted) return;
+        state.order = [...getTargetOrder()];
+        state.selectedIdx = null;
+        state.testResult = null;
+        update3DWires();
+        renderWireStrip();
+      });
+
+      // Langkah 3: Masukkan ke RJ45
+      btnInsert.addEventListener('click', () => {
+        if (state.inserted) return;
+        state.inserted = true;
+        targetWireX = 1.45;
+        btnInsert.disabled = true;
+        btnCrimp.disabled = false;
+        document.getElementById('step-2').classList.add('done');
+        document.getElementById('step-3').classList.add('done', 'active');
+        document.getElementById('step-4').classList.add('active');
+        badgeStatus.textContent = 'Status: Siap Di-Crimp';
+        moveCamera([1.2, 2.3, 4.8], [0.8, 0.25, 0.8]);
+      });
+
+      // Langkah 4: Crimping
+      btnCrimp.addEventListener('click', () => {
+        if (!state.inserted || state.crimped) return;
+        state.crimped = true;
+        crimperAnimTime = 1.1;
+        targetPinY = 0.14;
+        btnCrimp.disabled = true;
+        btnTest.disabled = false;
+        document.getElementById('step-4').classList.add('done');
+        document.getElementById('step-5').classList.add('active');
+        badgeStatus.textContent = 'Status: Sudah Di-Crimp';
+      });
+
+      // Langkah 5: Uji LAN Tester 3D
+      btnTest.addEventListener('click', () => {
+        if (!state.crimped || state.testing) return;
+        state.testing = true;
+        btnTest.disabled = true;
+        resultBox.style.display = 'none';
+        resetAllLeds();
+        moveCamera([0, 2.6, 4.5], [0, 0.1, -2.8]);
+        badgeStatus.textContent = 'Status: Menguji...';
+
+        const target = getTargetOrder();
+        const mismatches = [];
+        for (let i = 0; i < 8; i++) {
+          if (state.order[i] !== target[i]) {
+            mismatches.push({
+              pin: i + 1,
+              actual: WIRES[state.order[i]].name,
+              expected: WIRES[target[i]].name
+            });
+          }
+        }
+
+        let step = 0;
+        const interval = setInterval(() => {
+          resetAllLeds();
+          if (step < 8) {
+            const isPinOk = state.order[step] === target[step];
+            const ledColor = isPinOk ? 0x22c55e : 0xef4444;
+            setLedColor(masterLeds[step], ledColor);
+
+            const expectedRemote = getExpectedRemotePin(step);
+            setLedColor(remoteLeds[expectedRemote], ledColor);
+            step++;
+          } else {
+            clearInterval(interval);
+            state.testing = false;
+            btnTest.disabled = false;
+            state.testResult = mismatches.length === 0 ? 'pass' : 'fail';
+            renderWireStrip();
+
+            resultBox.style.display = 'block';
+            if (state.testResult === 'pass') {
+              resultBox.className = 'result-box pass';
+              resultBox.innerHTML = `<strong>✅ BERHASIL / PASS</strong><br/>Semua 8 pin sesuai standar <strong>${state.standard} (${state.cableType === 'straight' ? 'Straight-Through' : 'Cross-Over'})</strong>. Koneksi stabil dan siap digunakan!`;
+              badgeStatus.textContent = 'Status: PASS';
+              badgeStatus.className = 'badge status-pass';
+              document.getElementById('step-5').classList.add('done');
+            } else {
+              resultBox.className = 'result-box fail';
+              const detail = mismatches.map(m => `• Pin ${m.pin}: terpasang <em>${m.actual}</em> (seharusnya <strong>${m.expected}</strong>)`).join('<br/>');
+              resultBox.innerHTML = `<strong>❌ GAGAL / MISMATCH</strong><br/>Ditemukan ${mismatches.length} urutan pin yang tertukar:<br/>${detail}<br/><span style="opacity:0.85;">Saran: Klik Reset Simulasi lalu susun ulang sesuai panduan ${state.standard}.</span>`;
+              badgeStatus.textContent = 'Status: FAIL';
+              badgeStatus.className = 'badge status-fail';
+            }
+          }
+        }, 420);
+      });
+
+      // Reset Simulasi
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        state.inserted = false;
+        state.crimped = false;
+        state.testing = false;
+        state.selectedIdx = null;
+        state.testResult = null;
+        targetWireX = 0;
+        targetPinY = 0.32;
+        crimperAnimTime = 0;
+        crimperGroup.visible = false;
+        btnInsert.disabled = false;
+        btnCrimp.disabled = true;
+        btnTest.disabled = true;
+        resultBox.style.display = 'none';
+        badgeStatus.textContent = 'Status: Menyusun Kabel';
+        badgeStatus.className = 'badge';
+        ['step-2', 'step-3', 'step-4', 'step-5'].forEach(id => {
+          document.getElementById(id).classList.remove('done', 'active');
+        });
+        document.getElementById('step-1').classList.add('active');
+        document.getElementById('step-2').classList.add('active');
+        resetAllLeds();
+        renderWireStrip();
+        moveCamera([0.5, 4.2, 8.8], [0, 0.4, 0]);
+      });
+
+      // Kamera Buttons
+      document.getElementById('cam-reset').addEventListener('click', () => moveCamera([0.5, 4.2, 8.8], [0, 0.4, 0]));
+      document.getElementById('cam-rj45').addEventListener('click', () => moveCamera([1.2, 2.2, 4.5], [0.8, 0.25, 0.8]));
+      document.getElementById('cam-tester').addEventListener('click', () => moveCamera([0, 2.6, 4.5], [0, 0.1, -2.8]));
+
+      // Toggle Panduan Warna
+      const guideDrawer = document.getElementById('guide-drawer');
+      document.getElementById('btn-toggle-guide').addEventListener('click', () => {
+        guideDrawer.classList.toggle('hidden');
+      });
+      document.getElementById('btn-close-guide').addEventListener('click', () => {
+        guideDrawer.classList.add('hidden');
+      });
+
+      // Init
+      updateBadges();
+      update3DWires();
+      renderWireStrip();
+    })();
+  </script>
+</body>
+</html>

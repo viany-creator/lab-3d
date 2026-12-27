@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TKJLab 3D — Perakitan Komputer 3D</title>
+  <style>
+    :root {
+      --bg-dark: #0b1220;
+      --bg-panel: rgba(13, 21, 38, 0.96);
+      --bg-card: #111c33;
+      --bg-card-hover: #182745;
+      --border: #223454;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --cyan: #06b6d4;
+      --cyan-glow: rgba(6, 182, 212, 0.35);
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: rgba(8, 14, 26, 0.98);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      box-shadow: 0 0 16px var(--cyan-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+
+    .brand-text .sub {
+      font-size: 10.5px;
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-family: var(--mono);
+    }
+
+    .badge.jp { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12); color: #fcd34d; }
+    .badge.ok { border-color: var(--green); background: rgba(34, 197, 94, 0.15); color: #86efac; }
+    .badge.warn { border-color: var(--amber); background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+    .badge.err { border-color: var(--red); background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 3D Viewport */
+    .viewport-wrap {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      background: radial-gradient(circle at 50% 42%, #13233d 0%, #0b1220 78%);
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Camera Bar */
+    .cam-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      z-index: 12;
+      max-width: calc(100% - 24px);
+    }
+
+    .cam-btn {
+      background: rgba(11, 18, 32, 0.88);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.16s ease;
+    }
+
+    .cam-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    .cam-btn.active {
+      background: rgba(6, 182, 212, 0.22);
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    /* Alert Toast for K3/ESD Warning */
+    .k3-toast {
+      position: absolute;
+      top: 56px;
+      left: 12px;
+      max-width: 380px;
+      background: rgba(127, 29, 29, 0.94);
+      border: 1px solid var(--red);
+      color: #fee2e2;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      z-index: 25;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+      display: none;
+    }
+
+    .k3-toast.visible {
+      display: block;
+      animation: fadeSlide 0.22s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Floating Component Inspector */
+    .inspect-card {
+      position: absolute;
+      bottom: 42px;
+      left: 12px;
+      width: 325px;
+      max-width: calc(100% - 24px);
+      background: rgba(11, 18, 32, 0.95);
+      border: 1px solid rgba(6, 182, 212, 0.55);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      z-index: 18;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      display: none;
+    }
+
+    .inspect-card.visible {
+      display: block;
+    }
+
+    .inspect-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .inspect-head h3 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #67e8f9;
+    }
+
+    .inspect-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .inspect-desc {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 7px;
+    }
+
+    .inspect-tip {
+      font-size: 11px;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .viewport-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      background: rgba(11, 18, 32, 0.8);
+      border: 1px solid rgba(34, 52, 84, 0.85);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Side Control Panel */
+    .side-panel {
+      width: 400px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 13px;
+      gap: 11px;
+      z-index: 20;
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #e2e8f0;
+    }
+
+    /* Exploded View & Glass controls */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    button.btn {
+      flex: 1;
+      min-width: 90px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    button.btn:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: var(--cyan);
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    button.btn-success {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      border-color: transparent;
+      color: #052e16;
+    }
+
+    button.btn-warning {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: transparent;
+      color: #451a03;
+    }
+
+    /* K3 & ESD Checklist */
+    .k3-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .k3-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      background: #0a1324;
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: #cbd5e1;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .k3-item input[type="checkbox"] {
+      margin-top: 2px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .k3-item.checked {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(34, 197, 94, 0.09);
+      color: #bbf7d0;
+    }
+
+    /* Component List */
+    .comp-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .comp-btn {
+      padding: 8px 9px;
+      border-radius: 8px;
+      background: #0a1324;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .comp-btn:hover {
+      border-color: var(--cyan);
+      background: var(--bg-card-hover);
+    }
+
+    .comp-btn.installed {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.1);
+    }
+
+    .comp-btn .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #475569;
+      flex-shrink: 0;
+    }
+
+    .comp-btn.installed .dot {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    /* POST Monitor Terminal */
+    .terminal {
+      background: #050a14;
+      border: 1px solid #1e314f;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      height: 140px;
+      overflow-y: auto;
+      line-height: 1.5;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+
+    .log-line { margin-bottom: 2px; }
+    .log-line.info { color: #7dd3fc; }
+    .log-line.ok { color: #4ade80; }
+    .log-line.warn { color: #fbbf24; }
+    .log-line.err { color: #f87171; font-weight: 700; }
+
+    /* Footer */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 18px;
+      background: rgba(8, 14, 26, 0.98);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 30;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .viewport-wrap {
+        height: 46vh;
+        flex: none;
+      }
+      .side-panel {
+        width: 100%;
+        flex: 1;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+      .comp-list {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+<style id="hub-back-style">
+  .hub-back {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 999;
+    background: #171a23;
+    color: #38bdf8;
+    border: 1px solid #2a2f3a;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: .85rem;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: system-ui, sans-serif;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    transition: border-color .15s, color .15s;
+  }
+  .hub-back:hover { border-color: #4ade80; color: #4ade80; }
+</style>
+
+</head>
+<body>
+<a class="hub-back" href="../">← Semua Lab 3D</a>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">PC</div>
+      <div class="brand-text">
+        <h1>TKJLab 3D — Perakitan Komputer 3D</h1>
+        <div class="sub">Hardware PC • Exploded View • K3/ESD • POST</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge">X–XI</span>
+      <span class="badge jp">2 JP</span>
+      <span id="badge-count" class="badge ok">6/6 Terpasang</span>
+      <span id="badge-post" class="badge">POST: Standby</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- 3D Viewport -->
+    <div class="viewport-wrap">
+      <div id="canvas-container"></div>
+
+      <!-- Camera Controls -->
+      <div class="cam-controls">
+        <button class="cam-btn active" id="cam-reset">🔄 Reset View</button>
+        <button class="cam-btn" id="cam-mobo">🧩 Fokus Motherboard</button>
+        <button class="cam-btn" id="cam-side">↔️ Samping (Exploded)</button>
+        <button class="cam-btn" id="cam-front">▣ Tampak Depan</button>
+      </div>
+
+      <!-- K3/ESD Warning Toast -->
+      <div id="k3-toast" class="k3-toast">
+        <strong>⚠️ PERINGATAN K3 / ESD!</strong><br />
+        Lengkapi seluruh <strong>Checklist K3 &amp; ESD</strong> terlebih dahulu sebelum memasang atau melepas komponen agar tidak merusak hardware akibat listrik statis!
+      </div>
+
+      <!-- Floating Component Inspector -->
+      <div id="inspect-card" class="inspect-card">
+        <div class="inspect-head">
+          <h3 id="ins-title">Komponen</h3>
+          <button class="inspect-close" id="ins-close" aria-label="Tutup">✕</button>
+        </div>
+        <p id="ins-desc" class="inspect-desc"></p>
+        <div id="ins-tip" class="inspect-tip"></div>
+        <div class="btn-row">
+          <button id="ins-toggle-btn" class="btn btn-primary">Lepas / Pasang</button>
+        </div>
+      </div>
+
+      <div class="viewport-hint">
+        🖱️ Seret putar • Scroll zoom • Klik komponen 3D untuk inspeksi &amp; pasang/lepas
+      </div>
+    </div>
+
+    <!-- Side Control Panel -->
+    <aside class="side-panel">
+      <!-- Kontrol Exploded View & Kaca -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>🔍 Exploded View &amp; Casing</span>
+          <span id="explode-pct" style="font-family:var(--mono);color:#67e8f9;">0%</span>
+        </div>
+        <div class="slider-row">
+          <span style="font-size:11px;color:#94a3b8;">Rakit</span>
+          <input type="range" id="explode-slider" min="0" max="100" value="0" />
+          <span style="font-size:11px;color:#94a3b8;">Urai</span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-toggle-glass" class="btn">🪟 Tutup / Buka Kaca</button>
+          <button id="btn-assemble-all" class="btn btn-primary">✅ Rakit Semua</button>
+        </div>
+      </section>
+
+      <!-- Checklist K3 & ESD -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>🛡️ Urutan K3 &amp; ESD</span>
+          <span id="k3-status" style="font-family:var(--mono);font-size:10.5px;color:#fbbf24;">0/3 Siap</span>
+        </div>
+        <div class="k3-list">
+          <label class="k3-item">
+            <input type="checkbox" class="k3-chk" data-idx="0" />
+            <span>Pastikan PC mati &amp; kabel power sudah dicabut.</span>
+          </label>
+          <label class="k3-item">
+            <input type="checkbox" class="k3-chk" data-idx="1" />
+            <span>Gunakan gelang anti-statis (ESD Wrist Strap) / sentuh logam casing.</span>
+          </label>
+          <label class="k3-item">
+            <input type="checkbox" class="k3-chk" data-idx="2" />
+            <span>Bekerja di meja datar &amp; kering (hindari karpet).</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Daftar Komponen Perakitan -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>🧩 Komponen PC (Klik Inspeksi / Pasang)</span>
+          <button id="btn-remove-all" style="background:none;border:none;color:#f87171;font-size:10.5px;font-weight:700;cursor:pointer;">Lepas Semua</button>
+        </div>
+        <div id="comp-list" class="comp-list"></div>
+      </section>
+
+      <!-- Simulasi Uji POST -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>⚡ Simulasi Uji POST</span>
+          <span style="font-size:10px;color:#64748b;">Beep Code &amp; Fan</span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-post" class="btn btn-success">▶ Nyalakan &amp; Cek POST</button>
+          <button id="btn-power-off" class="btn">⏹ Matikan</button>
+        </div>
+        <div id="post-terminal" class="terminal">
+          <div class="log-line info">Sistem dalam kondisi Standby. Klik "Nyalakan &amp; Cek POST" untuk memulai pengujian hardware.</div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <span>Simulasi Praktik TKJ • Perakitan &amp; Pengujian POST Hardware PC</span>
+    <span>edu77 — CC BY-NC 4.0</span>
+  </footer>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (function () {
+      // ============================================================
+      // DATA KOMPONEN PC & K3/ESD
+      // ============================================================
+      const COMPONENTS = [
+        {
+          id: 'psu',
+          name: 'PSU (Power Supply)',
+          short: 'PSU 650W',
+          desc: 'Mengubah arus listrik AC dari stopkontak menjadi arus DC stabil (+12V, +5V, +3.3V) untuk menyuplai seluruh komponen PC.',
+          tip: 'Tips K3: Pasang PSU di shroud bawah terlebih dahulu dan kencangkan 4 baut di panel belakang. Jangan pernah membongkar casing PSU!',
+          explodeOffset: [0, -1.25, 2.2]
+        },
+        {
+          id: 'mobo',
+          name: 'Motherboard ATX',
+          short: 'Motherboard',
+          desc: 'Papan sirkuit utama tempat terhubungnya CPU, RAM, SSD NVMe, GPU, dan PSU melalui jalur bus data serta VRM daya.',
+          tip: 'Tips: Pastikan standoff kuningan sudah terpasang sesuai lubang ATX agar bagian belakang PCB tidak korsleting dengan casing.',
+          explodeOffset: [0, 0, 1.8]
+        },
+        {
+          id: 'cpu',
+          name: 'CPU + Cooler',
+          short: 'CPU + Cooler',
+          desc: 'Otak komputer yang mengeksekusi instruksi program. Dilengkapi IHS perak dan heatsink+kipas untuk mencegah overheat.',
+          tip: 'Tips ESD: Pegang tepi prosesor, sejajarkan tanda segitiga emas di soket, oleskan thermal paste tipis sebelum memasang cooler.',
+          explodeOffset: [0, 0.45, 3.25]
+        },
+        {
+          id: 'ram',
+          name: 'RAM (2 Keping DDR4/DDR5)',
+          short: 'RAM 2×16GB',
+          desc: 'Memori akses acak berkecepatan tinggi untuk menyimpan data dan instruksi aktif saat sistem operasi dan aplikasi berjalan.',
+          tip: 'Tips: Gunakan konfigurasi dual-channel (slot 2 & 4). Tekan hingga pengait plastik berbunyi "klik".',
+          explodeOffset: [0.85, 0.65, 3.1]
+        },
+        {
+          id: 'nvme',
+          name: 'SSD NVMe M.2',
+          short: 'SSD NVMe',
+          desc: 'Media penyimpanan solid-state berkecepatan tinggi yang terhubung langsung ke jalur PCIe motherboard tanpa kabel SATA.',
+          tip: 'Tips: Masukkan dengan sudut ~30° ke slot M.2, tekan perlahan ke bawah, lalu kunci dengan baut kecil M.2.',
+          explodeOffset: [-0.1, -0.15, 3.05]
+        },
+        {
+          id: 'gpu',
+          name: 'GPU (Dual-Fan)',
+          short: 'GPU Dual-Fan',
+          desc: 'Kartu grafis dedicated yang memproses rendering gambar, video, dan komputasi paralel dengan pendingin dua kipas.',
+          tip: 'Tips: Buka pengait slot PCIe x16 terlebih dahulu, tancapkan lurus hingga terkunci, lalu baut ke bracket belakang casing.',
+          explodeOffset: [0, -0.7, 3.8]
+        }
+      ];
+
+      const state = {
+        installed: {
+          psu: true,
+          mobo: true,
+          cpu: true,
+          ram: true,
+          nvme: true,
+          gpu: true
+        },
+        k3: [false, false, false],
+        explodeTarget: 0,    // 0 .. 1
+        explodeCurrent: 0,
+        glassOpen: true,
+        powerOn: false,
+        postOk: false,
+        selectedId: null
+      };
+
+      function isK3Ready() {
+        return state.k3.every(Boolean);
+      }
+
+      // ============================================================
+      // THREE.JS SETUP
+      // ============================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1220);
+      scene.fog = new THREE.FogExp2(0x0b1220, 0.026);
+
+      const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(5.4, 3.2, 7.6);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.set(0, 2.0, 0);
+      controls.minDistance = 2.6;
+      controls.maxDistance = 16;
+
+      // Pencahayaan studio gelap
+      scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.9));
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+      dirLight.position.set(6, 10, 8);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      scene.add(dirLight);
+
+      const cyanLight = new THREE.PointLight(0x06b6d4, 1.0, 18);
+      cyanLight.position.set(-4, 4, 4);
+      scene.add(cyanLight);
+
+      // Lantai / Meja kerja anti-statis
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(36, 36),
+        new THREE.MeshStandardMaterial({ color: 0x09101d, roughness: 0.85, metalness: 0.15 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(24, 24, 0x1e3a5f, 0x112138);
+      grid.position.y = 0.01;
+      scene.add(grid);
+
+      // ============================================================
+      // MODEL 3D: PC CASE MID-TOWER
+      // ============================================================
+      const pcGroup = new THREE.Group();
+      scene.add(pcGroup);
+
+      const caseMat = new THREE.MeshStandardMaterial({ color: 0x1a2232, roughness: 0.45, metalness: 0.6 });
+      const darkMetal = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.65 });
+
+      // Dimensi casing: Lebar X = 4.2, Tinggi Y = 4.4, Kedalaman Z = 1.9
+      const backPlate = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.4, 0.12), darkMetal);
+      backPlate.position.set(0, 2.2, -0.9);
+      backPlate.receiveShadow = true;
+      pcGroup.add(backPlate);
+
+      const topPanel = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 1.9), caseMat);
+      topPanel.position.set(0, 4.4, 0);
+      topPanel.castShadow = true;
+      pcGroup.add(topPanel);
+
+      const bottomPanel = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 1.9), caseMat);
+      bottomPanel.position.set(0, 0.07, 0);
+      bottomPanel.receiveShadow = true;
+      pcGroup.add(bottomPanel);
+
+      const leftPanel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 4.4, 1.9), caseMat);
+      leftPanel.position.set(-2.05, 2.2, 0);
+      leftPanel.castShadow = true;
+      pcGroup.add(leftPanel);
+
+      const rightPanel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 4.4, 1.9), caseMat);
+      rightPanel.position.set(2.05, 2.2, 0);
+      rightPanel.castShadow = true;
+      pcGroup.add(rightPanel);
+
+      // PSU Shroud bawah
+      const shroud = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.08, 1.75), darkMetal);
+      shroud.position.set(0, 1.05, 0);
+      pcGroup.add(shroud);
+
+      // Kipas depan casing (3 RGB/status fans)
+      const caseFans = [];
+      function createFan(radius, colorHex) {
+        const g = new THREE.Group();
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, 0.035, 10, 24),
+          new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.45 })
+        );
+        g.add(ring);
+
+        const blades = new THREE.Group();
+        const bMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35 });
+        for (let i = 0; i < 7; i++) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.9, 0.08, 0.03), bMat);
+          b.rotation.z = (i * Math.PI * 2) / 7;
+          b.position.x = Math.cos(b.rotation.z) * (radius * 0.42);
+          b.position.y = Math.sin(b.rotation.z) * (radius * 0.42);
+          blades.add(b);
+        }
+        g.add(blades);
+        g.userData.blades = blades;
+        g.userData.ring = ring;
+        return g;
+      }
+
+      [1.7, 2.75, 3.75].forEach(y => {
+        const f = createFan(0.42, 0x06b6d4);
+        f.rotation.y = Math.PI / 2;
+        f.position.set(1.9, y, 0.05);
+        pcGroup.add(f);
+        caseFans.push(f);
+      });
+
+      // Tempered Glass Side Panel (bisa dibuka / slide)
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.08,
+        metalness: 0.1,
+        depthWrite: false
+      });
+      const glassPanel = new THREE.Mesh(new THREE.BoxGeometry(4.05, 4.2, 0.06), glassMat);
+      glassPanel.position.set(0, 2.2, 0.96);
+      pcGroup.add(glassPanel);
+
+      const glassEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(4.05, 4.2, 0.06)),
+        new THREE.LineBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.65 })
+      );
+      glassPanel.add(glassEdges);
+
+      // LED status strip di dalam casing
+      const ledStripMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x000000, emissiveIntensity: 0 });
+      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.06, 0.06), ledStripMat);
+      ledStrip.position.set(0, 4.25, 0.72);
+      pcGroup.add(ledStrip);
+
+      // ============================================================
+      // KOMPONEN 3D INTERAKTIF (RAYCASTING)
+      // ============================================================
+      const compGroups = {};
+      const basePositions = {};
+      const clickables = [];
+
+      function regComp(id, group, basePos) {
+        group.position.set(...basePos);
+        group.userData.compId = id;
+        pcGroup.add(group);
+        compGroups[id] = group;
+        basePositions[id] = new THREE.Vector3(...basePos);
+        clickables.push(group);
+      }
+
+      // 1. MOTHERBOARD ATX
+      const moboGroup = new THREE.Group();
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(2.55, 2.85, 0.09),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.3 })
+      );
+      pcb.castShadow = true;
+      moboGroup.add(pcb);
+
+      // VRM Heatsinks
+      const vrmMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.3 });
+      const vrmTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, 0.22), vrmMat);
+      vrmTop.position.set(-0.35, 1.15, 0.14);
+      moboGroup.add(vrmTop);
+      const vrmLeft = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.15, 0.22), vrmMat);
+      vrmLeft.position.set(-1.02, 0.5, 0.14);
+      moboGroup.add(vrmLeft);
+
+      // CPU Socket visual
+      const socket = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.68, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.3 })
+      );
+      socket.position.set(-0.25, 0.55, 0.07);
+      moboGroup.add(socket);
+
+      // 4 RAM Slots
+      for (let i = 0; i < 4; i++) {
+        const slot = new THREE.Mesh(
+          new THREE.BoxGeometry(0.07, 1.05, 0.09),
+          new THREE.MeshStandardMaterial({ color: i % 2 === 1 ? 0x06b6d4 : 0x1e293b })
+        );
+        slot.position.set(0.45 + i * 0.14, 0.55, 0.08);
+        moboGroup.add(slot);
+      }
+
+      // M.2 Slot
+      const m2Slot = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.22, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x475569 })
+      );
+      m2Slot.position.set(-0.25, -0.15, 0.06);
+      moboGroup.add(m2Slot);
+
+      // PCIe x16 Slot
+      const pcieSlot = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.1, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85 })
+      );
+      pcieSlot.position.set(-0.35, -0.58, 0.09);
+      moboGroup.add(pcieSlot);
+
+      regComp('mobo', moboGroup, [-0.45, 2.6, -0.72]);
+
+      // 2. CPU + COOLER
+      const cpuGroup = new THREE.Group();
+      const ihs = new THREE.Mesh(
+        new THREE.BoxGeometry(0.54, 0.54, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.2 })
+      );
+      cpuGroup.add(ihs);
+
+      const heatsink = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.46, 0.46, 0.28, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 })
+      );
+      heatsink.rotation.x = Math.PI / 2;
+      heatsink.position.z = 0.2;
+      cpuGroup.add(heatsink);
+
+      const cpuFan = createFan(0.42, 0x06b6d4);
+      cpuFan.position.z = 0.36;
+      cpuGroup.add(cpuFan);
+
+      regComp('cpu', cpuGroup, [-0.7, 3.15, -0.58]);
+
+      // 3. RAM (2 Keping Dual-Channel)
+      const ramGroup = new THREE.Group();
+      const ramMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.3 });
+      const ramAccent = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x06b6d4, emissiveIntensity: 0.4 });
+      [0.14, 0.42].forEach(x => {
+        const stick = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 0.28), ramMat);
+        stick.position.set(x, 0, 0);
+        ramGroup.add(stick);
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.085, 1.0, 0.05), ramAccent);
+        topBar.position.set(x, 0, 0.15);
+        ramGroup.add(topBar);
+      });
+      regComp('ram', ramGroup, [0.0, 3.15, -0.52]);
+
+      // 4. SSD NVMe M.2
+      const nvmeGroup = new THREE.Group();
+      const nvmeBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.88, 0.2, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 })
+      );
+      nvmeGroup.add(nvmeBody);
+      const nvmeLabel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.66, 0.14, 0.065),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 })
+      );
+      nvmeGroup.add(nvmeLabel);
+      regComp('nvme', nvmeGroup, [-0.7, 2.45, -0.62]);
+
+      // 5. GPU (Dual-Fan)
+      const gpuGroup = new THREE.Group();
+      const gpuBody = new THREE.Mesh(
+        new THREE.BoxGeometry(2.35, 0.36, 0.92),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 })
+      );
+      gpuBody.castShadow = true;
+      gpuGroup.add(gpuBody);
+
+      const gpuFans = [];
+      [-0.58, 0.58].forEach(x => {
+        const gf = createFan(0.32, 0xf59e0b);
+        gf.rotation.x = Math.PI / 2;
+        gf.position.set(x, -0.2, 0);
+        gpuGroup.add(gf);
+        gpuFans.push(gf);
+      });
+      regComp('gpu', gpuGroup, [-0.55, 2.02, -0.25]);
+
+      // 6. PSU (Power Supply Unit)
+      const psuGroup = new THREE.Group();
+      const psuBox = new THREE.Mesh(
+        new THREE.BoxGeometry(1.55, 0.85, 1.35),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.55 })
+      );
+      psuBox.castShadow = true;
+      psuGroup.add(psuBox);
+
+      // Kabel daya visual 24-pin
+      const cableCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.65, 0.35, 0.0),
+        new THREE.Vector3(1.15, 0.85, 0.15),
+        new THREE.Vector3(1.1, 1.95, 0.05)
+      ]);
+      const cableMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(cableCurve, 18, 0.055, 8, false),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+      );
+      psuGroup.add(cableMesh);
+      regComp('psu', psuGroup, [-1.05, 0.55, 0.05]);
+
+      // ============================================================
+      // UI & INTERAKSI
+      // ============================================================
+      const compListEl = document.getElementById('comp-list');
+      const postTerm = document.getElementById('post-terminal');
+      const k3Toast = document.getElementById('k3-toast');
+      let toastTimer = null;
+
+      function showK3Warning() {
+        k3Toast.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => k3Toast.classList.remove('visible'), 3600);
+      }
+
+      function logPost(msg, level = 'info') {
+        const div = document.createElement('div');
+        div.className = `log-line ${level}`;
+        div.textContent = msg;
+        postTerm.appendChild(div);
+        postTerm.scrollTop = postTerm.scrollHeight;
+      }
+
+      function updateCounts() {
+        const count = Object.values(state.installed).filter(Boolean).length;
+        const bCount = document.getElementById('badge-count');
+        bCount.textContent = `${count}/6 Terpasang`;
+        bCount.className = `badge ${count === 6 ? 'ok' : 'warn'}`;
+      }
+
+      function renderCompList() {
+        compListEl.innerHTML = '';
+        COMPONENTS.forEach(c => {
+          const isInst = state.installed[c.id];
+          const btn = document.createElement('button');
+          btn.className = `comp-btn ${isInst ? 'installed' : ''}`;
+          btn.innerHTML = `<span>${c.short}</span><span class="dot"></span>`;
+          btn.addEventListener('click', () => openInspector(c.id));
+          compListEl.appendChild(btn);
+        });
+        updateCounts();
+      }
+
+      function toggleComponent(id) {
+        if (!isK3Ready()) {
+          showK3Warning();
+          logPost('[K3/ESD] DITOLAK: Centang seluruh checklist K3 & ESD sebelum menyentuh komponen!', 'err');
+          return;
+        }
+        state.installed[id] = !state.installed[id];
+        compGroups[id].visible = state.installed[id];
+        if (!state.installed[id] && state.powerOn) {
+          powerOff();
+        }
+        renderCompList();
+        openInspector(id);
+      }
+
+      // Inspector
+      const inspectCard = document.getElementById('inspect-card');
+      const insTitle = document.getElementById('ins-title');
+      const insDesc = document.getElementById('ins-desc');
+      const insTip = document.getElementById('ins-tip');
+      const insBtn = document.getElementById('ins-toggle-btn');
+
+      document.getElementById('ins-close').addEventListener('click', () => inspectCard.classList.remove('visible'));
+
+      function openInspector(id) {
+        const meta = COMPONENTS.find(c => c.id === id);
+        if (!meta) return;
+        state.selectedId = id;
+        const isInst = state.installed[id];
+        insTitle.textContent = `${meta.name} (${isInst ? 'Terpasang' : 'Terlepas'})`;
+        insDesc.textContent = meta.desc;
+        insTip.textContent = meta.tip;
+        insBtn.textContent = isInst ? '⏏ Lepas Komponen' : '📥 Pasang Komponen';
+        insBtn.className = `btn ${isInst ? 'btn-warning' : 'btn-primary'}`;
+        insBtn.onclick = () => toggleComponent(id);
+        inspectCard.classList.add('visible');
+      }
+
+      // Raycasting klik objek 3D
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickables, true);
+        if (hits.length > 0) {
+          let obj = hits[0].object;
+          while (obj && !obj.userData.compId) obj = obj.parent;
+          if (obj && obj.userData.compId) openInspector(obj.userData.compId);
+        }
+      });
+
+      // Checklist K3 & ESD
+      document.querySelectorAll('.k3-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const idx = parseInt(chk.dataset.idx, 10);
+          state.k3[idx] = chk.checked;
+          chk.closest('.k3-item').classList.toggle('checked', chk.checked);
+          const done = state.k3.filter(Boolean).length;
+          const st = document.getElementById('k3-status');
+          st.textContent = `${done}/3 Siap`;
+          st.style.color = done === 3 ? '#4ade80' : '#fbbf24';
+        });
+      });
+
+      // Exploded View & Glass
+      const explodeSlider = document.getElementById('explode-slider');
+      explodeSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        state.explodeTarget = val / 100;
+        document.getElementById('explode-pct').textContent = `${val}%`;
+      });
+
+      document.getElementById('btn-toggle-glass').addEventListener('click', () => {
+        state.glassOpen = !state.glassOpen;
+      });
+
+      document.getElementById('btn-assemble-all').addEventListener('click', () => {
+        if (!isK3Ready()) { showK3Warning(); return; }
+        state.explodeTarget = 0;
+        explodeSlider.value = 0;
+        document.getElementById('explode-pct').textContent = '0%';
+        COMPONENTS.forEach(c => {
+          state.installed[c.id] = true;
+          compGroups[c.id].visible = true;
+        });
+        renderCompList();
+        logPost('Semua 6 komponen berhasil dirakit ke dalam casing.', 'ok');
+      });
+
+      document.getElementById('btn-remove-all').addEventListener('click', () => {
+        if (!isK3Ready()) { showK3Warning(); return; }
+        powerOff();
+        COMPONENTS.forEach(c => {
+          state.installed[c.id] = false;
+          compGroups[c.id].visible = false;
+        });
+        renderCompList();
+        logPost('Semua komponen dilepas dari casing.', 'warn');
+      });
+
+      // Simulasi POST
+      function powerOff() {
+        state.powerOn = false;
+        state.postOk = false;
+        ledStripMat.color.setHex(0x334155);
+        ledStripMat.emissive.setHex(0x000000);
+        ledStripMat.emissiveIntensity = 0;
+        const bp = document.getElementById('badge-post');
+        bp.textContent = 'POST: Standby';
+        bp.className = 'badge';
+      }
+
+      document.getElementById('btn-power-off').addEventListener('click', () => {
+        powerOff();
+        logPost('Daya PC dimatikan.', 'info');
+      });
+
+      document.getElementById('btn-post').addEventListener('click', () => {
+        postTerm.innerHTML = '';
+        logPost('=== Memulai Power-On Self-Test (POST) ===', 'info');
+        const sequence = [
+          { id: 'psu',  name: 'PSU 650W',   beep: 'Tidak ada daya / mati total.' },
+          { id: 'mobo', name: 'Motherboard', beep: '1 Long 2 Short Beep — Motherboard error.' },
+          { id: 'cpu',  name: 'CPU + Cooler', beep: '5 Short Beep — Prosesor tidak terdeteksi!' },
+          { id: 'ram',  name: 'RAM DDR4/5',  beep: '3 Short Beep — Memory (RAM) tidak terpasang!' },
+          { id: 'nvme', name: 'SSD NVMe M.2', beep: 'Warning — Boot device NVMe tidak ditemukan.' },
+          { id: 'gpu',  name: 'GPU Dual-Fan', beep: '1 Long 3 Short Beep — VGA/GPU tidak terdeteksi!' }
+        ];
+
+        const bp = document.getElementById('badge-post');
+        for (const step of sequence) {
+          if (!state.installed[step.id]) {
+            powerOff();
+            logPost(`[FAIL] ${step.name} belum terpasang!`, 'err');
+            logPost(`[BEEP] ${step.beep}`, 'warn');
+            bp.textContent = `POST ERROR (${step.id.toUpperCase()})`;
+            bp.className = 'badge err';
+            ledStripMat.color.setHex(0xef4444);
+            ledStripMat.emissive.setHex(0xef4444);
+            ledStripMat.emissiveIntensity = 1.6;
+            return;
+          }
+          logPost(`[OK] ${step.name} terdeteksi & normal.`, 'ok');
+        }
+
+        state.powerOn = true;
+        state.postOk = true;
+        ledStripMat.color.setHex(0x22c55e);
+        ledStripMat.emissive.setHex(0x22c55e);
+        ledStripMat.emissiveIntensity = 1.8;
+        bp.textContent = 'POST OK — Siap Booting';
+        bp.className = 'badge ok';
+        logPost('--------------------------------------', 'info');
+        logPost('POST OK — Sistem Siap Booting ke BIOS/OS!', 'ok');
+      });
+
+      // Kamera presets
+      let camGoalPos = null;
+      let camGoalTarget = null;
+      function moveCamera(pos, target) {
+        camGoalPos = new THREE.Vector3(...pos);
+        camGoalTarget = new THREE.Vector3(...target);
+      }
+      function setCamActive(id) {
+        document.querySelectorAll('.cam-controls .cam-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+      }
+
+      document.getElementById('cam-reset').addEventListener('click', () => { setCamActive('cam-reset'); moveCamera([5.4, 3.2, 7.6], [0, 2.0, 0]); });
+      document.getElementById('cam-mobo').addEventListener('click', () => { setCamActive('cam-mobo'); moveCamera([-0.3, 2.7, 4.6], [-0.4, 2.6, -0.5]); });
+      document.getElementById('cam-side').addEventListener('click', () => {
+        setCamActive('cam-side');
+        state.explodeTarget = 1;
+        explodeSlider.value = 100;
+        document.getElementById('explode-pct').textContent = '100%';
+        moveCamera([8.0, 2.8, 4.8], [0, 2.1, 1.4]);
+      });
+      document.getElementById('cam-front').addEventListener('click', () => { setCamActive('cam-front'); moveCamera([6.2, 2.4, 0.2], [0, 2.2, 0]); });
+
+      // ============================================================
+      // ANIMATION LOOP
+      // ============================================================
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        // Interpolasi Exploded View
+        state.explodeCurrent += (state.explodeTarget - state.explodeCurrent) * Math.min(1, dt * 6);
+        COMPONENTS.forEach(c => {
+          const g = compGroups[c.id];
+          const bp = basePositions[c.id];
+          g.position.set(
+            bp.x + c.explodeOffset[0] * state.explodeCurrent,
+            bp.y + c.explodeOffset[1] * state.explodeCurrent,
+            bp.z + c.explodeOffset[2] * state.explodeCurrent
+          );
+        });
+
+        // Interpolasi panel kaca tempered (slide ke kanan / depan)
+        const targetGlassX = state.glassOpen ? 4.3 : 0;
+        const targetGlassOp = state.glassOpen ? 0.12 : 0.26;
+        glassPanel.position.x += (targetGlassX - glassPanel.position.x) * Math.min(1, dt * 5);
+        glassMat.opacity += (targetGlassOp - glassMat.opacity) * Math.min(1, dt * 5);
+
+        // Putaran kipas saat POST OK
+        if (state.postOk) {
+          caseFans.forEach(f => f.userData.blades.rotation.z -= dt * 12);
+          cpuFan.userData.blades.rotation.z -= dt * 14;
+          gpuFans.forEach(f => f.userData.blades.rotation.z -= dt * 13);
+        }
+
+        if (camGoalPos && camGoalTarget) {
+          camera.position.lerp(camGoalPos, Math.min(1, dt * 5));
+          controls.target.lerp(camGoalTarget, Math.min(1, dt * 5));
+          if (camera.position.distanceTo(camGoalPos) < 0.05) {
+            camGoalPos = null;
+            camGoalTarget = null;
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      renderCompList();
+      animate();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TKJLab 3D — Jalur Fiber Optic FTTH & OPM 3D</title>
+  <style>
+    :root {
+      --bg-dark: #060b14;
+      --bg-panel: rgba(11, 18, 32, 0.94);
+      --bg-card: #111c30;
+      --bg-card-hover: #182742;
+      --border: #22324d;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --cyan: #06b6d4;
+      --cyan-glow: rgba(6, 182, 212, 0.35);
+      --apc: #22c55e;
+      --upc: #3b82f6;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --gold: #eab308;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: rgba(8, 14, 26, 0.96);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      box-shadow: 0 0 18px var(--cyan-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+
+    .brand-text .sub {
+      font-size: 10.5px;
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .badge.jp {
+      border-color: rgba(234, 179, 8, 0.55);
+      background: rgba(234, 179, 8, 0.12);
+      color: #fde047;
+    }
+
+    .badge.grade {
+      border-color: rgba(148, 163, 184, 0.4);
+      color: #cbd5e1;
+    }
+
+    .badge.status-normal {
+      border-color: var(--apc);
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+    }
+
+    .badge.status-warn {
+      border-color: var(--warn);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+    }
+
+    .badge.status-los {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      animation: pulseBadge 1.1s infinite;
+    }
+
+    @keyframes pulseBadge {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 3D Viewport */
+    .viewport-wrap {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      background: radial-gradient(circle at 50% 40%, #11223a 0%, #060b14 80%);
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Camera Bar */
+    .cam-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      z-index: 12;
+      max-width: calc(100% - 24px);
+    }
+
+    .cam-btn {
+      background: rgba(11, 18, 32, 0.86);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.16s ease;
+    }
+
+    .cam-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    .cam-btn.active {
+      background: rgba(6, 182, 212, 0.22);
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    /* Floating Clicked Device Info Card */
+    .device-info {
+      position: absolute;
+      bottom: 42px;
+      left: 12px;
+      width: 295px;
+      max-width: calc(100% - 24px);
+      background: rgba(11, 18, 32, 0.94);
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      z-index: 15;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    .device-info.visible {
+      display: block;
+    }
+
+    .device-info-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .device-info-head h3 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #67e8f9;
+    }
+
+    .device-info-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .device-info p {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .device-stat {
+      font-size: 11px;
+      font-family: var(--mono);
+      background: #070d18;
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      border-radius: 7px;
+      color: #e2e8f0;
+      margin-bottom: 8px;
+    }
+
+    /* Hint Overlay */
+    .viewport-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      background: rgba(11, 18, 32, 0.78);
+      border: 1px solid rgba(34, 50, 77, 0.8);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Floating OPM Badge on mobile/collapsed */
+    .btn-toggle-sidebar {
+      display: none;
+    }
+
+    /* Side Control Panel */
+    .side-panel {
+      width: 390px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 14px;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .card-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #e2e8f0;
+    }
+
+    /* Virtual OPM */
+    .opm-device {
+      background: linear-gradient(160deg, #0d192b, #070e1a);
+      border: 2px solid #2a3f5f;
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 8px 20px rgba(0,0,0,0.45);
+    }
+
+    .opm-brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+
+    .opm-screen {
+      background: #061419;
+      border: 2px solid #164e63;
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: inset 0 0 22px rgba(6, 182, 212, 0.14);
+      margin-bottom: 9px;
+    }
+
+    .opm-screen.warn {
+      background: #1a1306;
+      border-color: #92400e;
+      box-shadow: inset 0 0 22px rgba(245, 158, 11, 0.15);
+    }
+
+    .opm-screen.los {
+      background: #1c080a;
+      border-color: #991b1b;
+      box-shadow: inset 0 0 22px rgba(239, 68, 68, 0.22);
+    }
+
+    .opm-top-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #67e8f9;
+      margin-bottom: 4px;
+    }
+
+    .opm-value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .opm-value {
+      font-family: var(--mono);
+      font-size: 30px;
+      font-weight: 800;
+      color: #22d3ee;
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .opm-screen.warn .opm-value { color: #fbbf24; }
+    .opm-screen.los .opm-value { color: #f87171; }
+
+    .opm-unit {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    .opm-status-bar {
+      margin-top: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #86efac;
+    }
+
+    .opm-screen.warn .opm-status-bar { color: #fcd34d; }
+    .opm-screen.los .opm-status-bar { color: #fca5a5; }
+
+    .wl-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .wl-btn {
+      padding: 6px 4px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .wl-btn:hover { border-color: var(--cyan); color: #fff; }
+    .wl-btn.active {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    /* Sliders & Controls */
+    .control-group {
+      margin-bottom: 11px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin-bottom: 5px;
+      color: #cbd5e1;
+    }
+
+    .control-label strong {
+      font-family: var(--mono);
+      color: #67e8f9;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #0a1220;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select:focus {
+      border-color: var(--cyan);
+    }
+
+    /* Connector Buttons */
+    .conn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .conn-btn {
+      padding: 8px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1424;
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .conn-btn .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .conn-btn.apc.active {
+      border-color: var(--apc);
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+    }
+
+    .conn-btn.upc.active {
+      border-color: var(--upc);
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+    }
+
+    .mismatch-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1424;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .mismatch-btn.active {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .conn-note {
+      margin-top: 7px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      background: #08101e;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(34, 50, 77, 0.8);
+    }
+
+    .conn-note.danger {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    /* Link Budget Table */
+    .budget-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      font-family: var(--mono);
+    }
+
+    .budget-table td {
+      padding: 4px 2px;
+      border-bottom: 1px solid rgba(34, 50, 77, 0.55);
+    }
+
+    .budget-table td:last-child {
+      text-align: right;
+      font-weight: 700;
+    }
+
+    .budget-table tr.total td {
+      border-top: 1px solid var(--cyan);
+      border-bottom: none;
+      padding-top: 7px;
+      font-size: 12px;
+      color: #67e8f9;
+    }
+
+    .formula-box {
+      margin-top: 8px;
+      font-size: 10px;
+      font-family: var(--mono);
+      color: #94a3b8;
+      background: #070d18;
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      border-radius: 7px;
+      line-height: 1.45;
+    }
+
+    /* Footer */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 18px;
+      background: rgba(8, 14, 26, 0.96);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 30;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .viewport-wrap {
+        height: 46vh;
+        flex: none;
+      }
+      .side-panel {
+        width: 100%;
+        flex: 1;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+      .device-info {
+        bottom: 36px;
+        width: 260px;
+      }
+    }
+  </style>
+
+<style id="hub-back-style">
+  .hub-back {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 999;
+    background: #171a23;
+    color: #38bdf8;
+    border: 1px solid #2a2f3a;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: .85rem;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: system-ui, sans-serif;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    transition: border-color .15s, color .15s;
+  }
+  .hub-back:hover { border-color: #4ade80; color: #4ade80; }
+</style>
+
+</head>
+<body>
+<a class="hub-back" href="../">← Semua Lab 3D</a>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">FO</div>
+      <div class="brand-text">
+        <h1>TKJLab 3D — Jalur Fiber Optic FTTH &amp; OPM 3D</h1>
+        <div class="sub">Pengkabelan &amp; Fiber</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge grade">XI–XII</span>
+      <span class="badge jp">2 JP</span>
+      <span id="header-status" class="badge status-normal">RX: -12.75 dBm • NORMAL</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- 3D Viewport -->
+    <div class="viewport-wrap">
+      <div id="canvas-container"></div>
+
+      <!-- Camera Controls -->
+      <div class="cam-controls">
+        <button class="cam-btn active" id="cam-reset">🔄 Reset View</button>
+        <button class="cam-btn" id="cam-olt">🖥️ Fokus OLT</button>
+        <button class="cam-btn" id="cam-odc">🗄️ Fokus ODC</button>
+        <button class="cam-btn" id="cam-odp">📍 Fokus ODP</button>
+        <button class="cam-btn" id="cam-ont">🏠 Fokus ONT</button>
+        <button class="cam-btn" id="cam-conn">🔬 SC/UPC vs SC/APC</button>
+      </div>
+
+      <!-- Floating Info Card when clicking 3D Device -->
+      <div id="device-info" class="device-info">
+        <div class="device-info-head">
+          <h3 id="di-title">Perangkat</h3>
+          <button class="device-info-close" id="di-close" aria-label="Tutup">✕</button>
+        </div>
+        <p id="di-desc"></p>
+        <div class="device-stat" id="di-stat"></div>
+        <button class="cam-btn" id="di-focus-btn" style="width:100%;">🎯 Fokus Kamera ke Perangkat</button>
+      </div>
+
+      <div class="viewport-hint">
+        🖱️ Seret putar • Scroll zoom • Klik perangkat OLT/ODC/ODP/ONT untuk inspeksi
+      </div>
+    </div>
+
+    <!-- Side Control Panel -->
+    <aside class="side-panel">
+      <!-- Optical Power Meter (OPM) Virtual -->
+      <section class="panel-card" style="padding:10px;">
+        <div class="opm-device">
+          <div class="opm-brand">
+            <span>OPTICAL POWER METER</span>
+            <span>GPON • DIGITAL</span>
+          </div>
+          <div id="opm-screen" class="opm-screen">
+            <div class="opm-top-row">
+              <span id="opm-wl-label">λ 1490 nm (Downstream)</span>
+              <span id="opm-range">REF: -8 ~ -24 dBm</span>
+            </div>
+            <div class="opm-value-row">
+              <span id="opm-rx-val" class="opm-value">-12.75</span>
+              <span class="opm-unit">dBm</span>
+            </div>
+            <div class="opm-status-bar">
+              <span id="opm-status-text">● NORMAL / OPTIMAL</span>
+              <span id="opm-loss-total">Loss: 17.75 dB</span>
+            </div>
+          </div>
+          <div class="wl-tabs">
+            <button class="wl-btn" data-wl="1310">1310 nm</button>
+            <button class="wl-btn active" data-wl="1490">1490 nm</button>
+            <button class="wl-btn" data-wl="1550">1550 nm</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Parameter Jalur FTTH -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>⚙️ Parameter Jalur FTTH</span>
+          <span style="font-size:10px;color:#64748b;">Real-Time</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Daya Transmit OLT (Tx Power)</span>
+            <strong id="lbl-tx">+5.0 dBm</strong>
+          </div>
+          <input type="range" id="inp-tx" min="2" max="7" step="0.5" value="5" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Total Panjang Kabel Fiber</span>
+            <strong id="lbl-dist">2.0 km</strong>
+          </div>
+          <input type="range" id="inp-dist" min="0.1" max="20" step="0.1" value="2" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Rasio Splitter Pasif (ODC/ODP)</span>
+            <strong id="lbl-split">1:8 (~10.5 dB)</strong>
+          </div>
+          <select id="inp-split">
+            <option value="3.5">1:2 (~3.5 dB)</option>
+            <option value="7.2">1:4 (~7.2 dB)</option>
+            <option value="10.5" selected>1:8 (~10.5 dB)</option>
+            <option value="13.8">1:16 (~13.8 dB)</option>
+            <option value="17.2">1:32 (~17.2 dB)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Jumlah Sambungan Splicing</span>
+            <strong id="lbl-splice">4 titik (0.4 dB)</strong>
+          </div>
+          <input type="range" id="inp-splice" min="0" max="10" step="1" value="4" />
+        </div>
+      </section>
+
+      <!-- Konektor SC/APC vs SC/UPC -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>🔌 Konektor ODP → ONT</span>
+          <span style="font-size:10px;color:#64748b;">Inspeksi Ujung</span>
+        </div>
+        <div class="conn-grid">
+          <button id="btn-apc" class="conn-btn apc active">
+            <span class="dot" style="background:#22c55e;"></span> SC/APC (8°)
+          </button>
+          <button id="btn-upc" class="conn-btn upc">
+            <span class="dot" style="background:#3b82f6;"></span> SC/UPC (0°)
+          </button>
+        </div>
+        <button id="btn-mismatch" class="mismatch-btn">
+          ⚠️ Aktifkan Mismatch Test (APC ↔ UPC)
+        </button>
+        <div id="conn-note" class="conn-note">
+          <strong>SC/APC (Hijau - 8°):</strong> Ujung ferrule miring 8° memantulkan cahaya ke cladding sehingga <em>return loss</em> sangat kecil (≥ 60 dB). Ideal untuk FTTH/GPON.
+        </div>
+      </section>
+
+      <!-- Link Budget Breakdown -->
+      <section class="panel-card">
+        <div class="card-title">
+          <span>📊 Rincian Link Budget</span>
+          <span style="font-size:10px;color:#06b6d4;">GPON Class B+</span>
+        </div>
+        <table class="budget-table">
+          <tbody>
+            <tr><td>Tx Power (OLT)</td><td id="b-tx">+5.00 dBm</td></tr>
+            <tr><td id="b-fiber-lbl">Loss Fiber (2.0 km × 0.35)</td><td id="b-fiber">-0.70 dB</td></tr>
+            <tr><td id="b-split-lbl">Loss Splitter (1:8)</td><td id="b-split">-10.50 dB</td></tr>
+            <tr><td id="b-splice-lbl">Loss Splicing (4 × 0.1)</td><td id="b-splice">-0.40 dB</td></tr>
+            <tr><td id="b-conn-lbl">Loss Konektor (2 × SC/APC)</td><td id="b-conn">-0.60 dB</td></tr>
+            <tr id="b-mismatch-row" style="display:none;color:#fca5a5;">
+              <td>Penalty Mismatch (APC↔UPC)</td><td id="b-mismatch">-5.50 dB</td>
+            </tr>
+            <tr class="total"><td>Estimasi Rx Power (ONT)</td><td id="b-rx">-7.20 dBm</td></tr>
+          </tbody>
+        </table>
+        <div class="formula-box">
+          Rx = Tx - (L × α) - Loss_Splitter - (N_splice × 0.1) - Loss_Konektor
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <span>Simulasi Praktik TKJ • Jaringan Fiber Optic FTTH</span>
+    <span>edu77 — CC BY-NC 4.0</span>
+  </footer>
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (function () {
+      // ============================================================
+      // STATE SIMULASI FTTH
+      // ============================================================
+      const state = {
+        txPower: 5.0,       // dBm (+2 .. +7)
+        distanceKm: 2.0,    // km (0.1 .. 20)
+        wavelength: 1490,   // 1310 | 1490 | 1550 nm
+        splitterLoss: 10.5, // dB
+        splitterName: '1:8',
+        splices: 4,         // titik (0 .. 10)
+        connector: 'APC',   // 'APC' | 'UPC'
+        mismatch: false,    // true = APC <-> UPC
+        rxPower: -12.75,
+        status: 'normal'    // 'normal' | 'warn' | 'los'
+      };
+
+      // Redaman kabel per km berdasarkan panjang gelombang
+      function getAlpha() {
+        if (state.wavelength === 1310) return 0.35;
+        if (state.wavelength === 1490) return 0.30;
+        return 0.25; // 1550 nm
+      }
+
+      // ============================================================
+      // THREE.JS SETUP
+      // ============================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060b14);
+      scene.fog = new THREE.FogExp2(0x060b14, 0.028);
+
+      const camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 120);
+      camera.position.set(0, 6.2, 16.5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.set(0, 1.3, 0);
+      controls.minDistance = 2.5;
+      controls.maxDistance = 32;
+      controls.maxPolarAngle = Math.PI / 2 - 0.04;
+
+      // Lighting
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.85);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      dirLight.position.set(10, 16, 12);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      dirLight.shadow.camera.left = -16;
+      dirLight.shadow.camera.right = 16;
+      dirLight.shadow.camera.top = 12;
+      dirLight.shadow.camera.bottom = -12;
+      scene.add(dirLight);
+
+      const cyanRim = new THREE.PointLight(0x06b6d4, 1.1, 25);
+      cyanRim.position.set(-8, 5, -4);
+      scene.add(cyanRim);
+
+      // Floor & Grid
+      const floorGeo = new THREE.PlaneGeometry(60, 40);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x0a1222, roughness: 0.9, metalness: 0.15 });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(40, 40, 0x1e3a5f, 0x12223a);
+      grid.position.y = 0.01;
+      scene.add(grid);
+
+      // Helper untuk Label 3D menggunakan CanvasTexture
+      function makeLabel(text, subText, colorHex = '#67e8f9') {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 84;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(6, 11, 20, 0.82)';
+        ctx.strokeStyle = colorHex;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(6, 6, 244, 72, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 28px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, 128, 38);
+
+        ctx.fillStyle = colorHex;
+        ctx.font = 'bold 16px Arial';
+        ctx.fillText(subText, 128, 63);
+
+        const tex = new THREE.CanvasTexture(c);
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+        sprite.scale.set(2.8, 0.92, 1);
+        return sprite;
+      }
+
+      // Array objek interaktif untuk Raycasting
+      const clickableGroups = [];
+
+      // ============================================================
+      // 1. OLT (Optical Line Terminal) — Kiri (x = -9)
+      // ============================================================
+      const oltGroup = new THREE.Group();
+      oltGroup.position.set(-9, 0, 0);
+      oltGroup.userData = { id: 'OLT', title: 'OLT (Optical Line Terminal)' };
+      scene.add(oltGroup);
+      clickableGroups.push(oltGroup);
+
+      // Rack frame
+      const rackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.6 });
+      const oltBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.6, 1.9), rackMat);
+      oltBody.position.y = 1.8;
+      oltBody.castShadow = true;
+      oltBody.receiveShadow = true;
+      oltGroup.add(oltBody);
+
+      // Front panel units
+      const unitMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.4 });
+      for (let i = 0; i < 4; i++) {
+        const u = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.62, 0.14), unitMat);
+        u.position.set(0, 0.75 + i * 0.76, 0.92);
+        oltGroup.add(u);
+      }
+
+      // SFP+ Ports & Blinking LEDs
+      const oltLeds = [];
+      for (let i = 0; i < 6; i++) {
+        const led = new THREE.Mesh(
+          new THREE.SphereGeometry(0.06, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.5 })
+        );
+        led.position.set(-0.75 + i * 0.3, 3.05, 1.0);
+        oltGroup.add(led);
+        oltLeds.push(led);
+
+        const sfp = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.16, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.25 })
+        );
+        sfp.position.set(-0.75 + i * 0.3, 2.28, 1.0);
+        oltGroup.add(sfp);
+      }
+
+      const oltLabel = makeLabel('OLT', 'Central Office / ISP', '#06b6d4');
+      oltLabel.position.set(0, 4.35, 0);
+      oltGroup.add(oltLabel);
+
+      // ============================================================
+      // 2. ODC (Optical Distribution Cabinet) — x = -3
+      // ============================================================
+      const odcGroup = new THREE.Group();
+      odcGroup.position.set(-3, 0, 0);
+      odcGroup.userData = { id: 'ODC', title: 'ODC (Optical Distribution Cabinet)' };
+      scene.add(odcGroup);
+      clickableGroups.push(odcGroup);
+
+      // Base plinth
+      const plinth = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 0.35, 1.6),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })
+      );
+      plinth.position.y = 0.175;
+      plinth.receiveShadow = true;
+      odcGroup.add(plinth);
+
+      // Cabinet back/body
+      const odcMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.3 });
+      const odcBody = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.8, 1.3), odcMat);
+      odcBody.position.y = 1.75;
+      odcBody.castShadow = true;
+      odcGroup.add(odcBody);
+
+      // Transparent open door
+      const doorGeo = new THREE.BoxGeometry(1.9, 2.6, 0.06);
+      const doorMat = new THREE.MeshPhysicalMaterial({
+        color: 0x94a3b8,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.15
+      });
+      const door = new THREE.Mesh(doorGeo, doorMat);
+      door.position.set(0, 1.75, 0.68);
+      odcGroup.add(door);
+
+      // Passive Splitter box inside ODC
+      const splitterBox = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 0.55, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x06b6d4, emissiveIntensity: 0.25 })
+      );
+      splitterBox.position.set(0, 2.15, 0.45);
+      odcGroup.add(splitterBox);
+
+      const odcLabel = makeLabel('ODC', 'Kabinet & Splitter', '#38bdf8');
+      odcLabel.position.set(0, 3.85, 0);
+      odcGroup.add(odcLabel);
+
+      // ============================================================
+      // 3. ODP (Optical Distribution Point) — x = 3
+      // ============================================================
+      const odpGroup = new THREE.Group();
+      odpGroup.position.set(3, 0, 0);
+      odpGroup.userData = { id: 'ODP', title: 'ODP (Optical Distribution Point)' };
+      scene.add(odpGroup);
+      clickableGroups.push(odpGroup);
+
+      // Iron Pole
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.2, 4.6, 16),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.4 })
+      );
+      pole.position.y = 2.3;
+      pole.castShadow = true;
+      odpGroup.add(pole);
+
+      // ODP Box mounted on pole
+      const odpBox = new THREE.Mesh(
+        new THREE.BoxGeometry(1.35, 1.5, 0.85),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.1 })
+      );
+      odpBox.position.set(0, 3.2, 0.48);
+      odpBox.castShadow = true;
+      odpGroup.add(odpBox);
+
+      // Port strip inside ODP
+      const odpStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.22, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.3 })
+      );
+      odpStrip.position.set(0, 2.75, 0.9);
+      odpGroup.add(odpStrip);
+
+      const odpLabel = makeLabel('ODP', 'Tiang Distribusi', '#22c55e');
+      odpLabel.position.set(0, 5.15, 0);
+      odpGroup.add(odpLabel);
+
+      // ============================================================
+      // 4. ONT / Modem (Rumah Pelanggan) — x = 9
+      // ============================================================
+      const ontGroup = new THREE.Group();
+      ontGroup.position.set(9, 0, 0);
+      ontGroup.userData = { id: 'ONT', title: 'ONT / Modem Pelanggan' };
+      scene.add(ontGroup);
+      clickableGroups.push(ontGroup);
+
+      // Mini Desk / House base
+      const desk = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 1.15, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+      );
+      desk.position.y = 0.575;
+      desk.receiveShadow = true;
+      desk.castShadow = true;
+      ontGroup.add(desk);
+
+      // ONT Unit
+      const ontBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.75, 0.36, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 })
+      );
+      ontBody.position.set(0, 1.33, 0);
+      ontBody.castShadow = true;
+      ontGroup.add(ontBody);
+
+      // WiFi Antennas
+      const antMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 });
+      [-0.65, 0.65].forEach(x => {
+        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.1, 10), antMat);
+        ant.position.set(x, 1.85, -0.45);
+        ontGroup.add(ant);
+      });
+
+      // ONT LEDs: Power, PON, LOS
+      function makeOntLed(x, colorHex) {
+        const m = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.5 });
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), m);
+        led.position.set(x, 1.36, 0.56);
+        ontGroup.add(led);
+        return led;
+      }
+      const ledPower = makeOntLed(-0.4, 0x22c55e);
+      const ledPon   = makeOntLed(0, 0x22c55e);
+      const ledLos   = makeOntLed(0.4, 0x334155);
+
+      const ontLabel = makeLabel('ONT', 'Modem Pelanggan', '#a855f7');
+      ontLabel.position.set(0, 3.25, 0);
+      ontGroup.add(ontLabel);
+
+      // ============================================================
+      // 5. AREA INSPEKSI 3D: SC/UPC (Biru 0°) vs SC/APC (Hijau 8°)
+      // ============================================================
+      const connCompareGroup = new THREE.Group();
+      connCompareGroup.position.set(3, 0.15, 5.2);
+      scene.add(connCompareGroup);
+
+      // Base platform
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(5.2, 0.18, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.3 })
+      );
+      pad.receiveShadow = true;
+      connCompareGroup.add(pad);
+
+      function buildConnectorModel(colorHex, angled, xOffset) {
+        const g = new THREE.Group();
+        g.position.set(xOffset, 0.72, 0);
+
+        // Connector Housing
+        const housing = new THREE.Mesh(
+          new THREE.BoxGeometry(1.15, 0.65, 0.7),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.1 })
+        );
+        housing.castShadow = true;
+        g.add(housing);
+
+        // Boot / Cable tail
+        const boot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.19, 0.9, 14),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 })
+        );
+        boot.rotation.z = Math.PI / 2;
+        boot.position.set(-1.0, 0, 0);
+        g.add(boot);
+
+        // Ceramic Ferrule
+        const ferrule = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.13, 0.13, 0.62, 18),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.1 })
+        );
+        ferrule.rotation.z = Math.PI / 2;
+        ferrule.position.set(0.86, 0, 0);
+        g.add(ferrule);
+
+        // End face plate (0° flat vs 8° angled)
+        const tip = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.125, 0.125, 0.05, 18),
+          new THREE.MeshStandardMaterial({ color: angled ? 0x22c55e : 0x3b82f6, emissive: angled ? 0x16a34a : 0x2563eb, emissiveIntensity: 0.6 })
+        );
+        tip.rotation.z = angled ? (Math.PI / 2 + THREE.MathUtils.degToRad(14)) : Math.PI / 2;
+        tip.position.set(1.17, 0, 0);
+        g.add(tip);
+
+        connCompareGroup.add(g);
+        return g;
+      }
+
+      const upcModel = buildConnectorModel(0x3b82f6, false, -1.25);
+      const apcModel = buildConnectorModel(0x22c55e, true, 1.35);
+
+      const upcLabel = makeLabel('SC/UPC', 'Biru • Datar 0°', '#3b82f6');
+      upcLabel.scale.set(1.9, 0.65, 1);
+      upcLabel.position.set(-1.2, 1.65, 0);
+      connCompareGroup.add(upcLabel);
+
+      const apcLabel = makeLabel('SC/APC', 'Hijau • Miring 8°', '#22c55e');
+      apcLabel.scale.set(1.9, 0.65, 1);
+      apcLabel.position.set(1.4, 1.65, 0);
+      connCompareGroup.add(apcLabel);
+
+      // ============================================================
+      // 6. KABEL FIBER OPTIC & ANIMASI PULSA CAHAYA
+      // ============================================================
+      const fiberCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-7.8, 2.25, 0.4),
+        new THREE.Vector3(-5.5, 1.85, 0.45),
+        new THREE.Vector3(-3.0, 2.15, 0.5),
+        new THREE.Vector3(0.0, 2.95, 0.5),
+        new THREE.Vector3(3.0, 3.15, 0.72),
+        new THREE.Vector3(6.2, 2.25, 0.4),
+        new THREE.Vector3(8.2, 1.33, 0.2)
+      ]);
+
+      const fiberTubeGeo = new THREE.TubeGeometry(fiberCurve, 80, 0.065, 10, false);
+      const fiberTubeMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        roughness: 0.35,
+        emissive: 0x06b6d4,
+        emissiveIntensity: 0.25
+      });
+      const fiberTube = new THREE.Mesh(fiberTubeGeo, fiberTubeMat);
+      scene.add(fiberTube);
+
+      // Light pulses along fiber
+      const pulseCount = 18;
+      const pulses = [];
+      const pulseGeo = new THREE.SphereGeometry(0.11, 12, 12);
+      for (let i = 0; i < pulseCount; i++) {
+        const pMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+        const p = new THREE.Mesh(pulseGeo, pMat);
+        scene.add(p);
+        pulses.push({ mesh: p, t: i / pulseCount });
+      }
+
+      // Highlight ring for clicked device
+      const highlightRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.5, 1.75, 32),
+        new THREE.MeshBasicMaterial({ color: 0x06b6d4, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+      );
+      highlightRing.rotation.x = -Math.PI / 2;
+      highlightRing.position.y = 0.04;
+      highlightRing.visible = false;
+      scene.add(highlightRing);
+
+      // ============================================================
+      // LINK BUDGET & OPM UPDATE
+      // ============================================================
+      function recalc() {
+        const alpha = getAlpha();
+        const lossFiber = state.distanceKm * alpha;
+        const lossSplitter = state.splitterLoss;
+        const lossSplice = state.splices * 0.1;
+        const lossConn = 0.6; // 2 konektor standar x 0.3 dB
+        const lossMismatch = state.mismatch ? 5.5 : 0.0;
+
+        const totalLoss = lossFiber + lossSplitter + lossSplice + lossConn + lossMismatch;
+        const rx = state.txPower - totalLoss;
+        state.rxPower = rx;
+
+        // Status standar GPON
+        if (rx < -27 || rx > -8) {
+          state.status = 'los';
+        } else if (rx < -24) {
+          state.status = 'warn';
+        } else {
+          state.status = 'normal';
+        }
+
+        // Update UI OPM
+        const opmScreen = document.getElementById('opm-screen');
+        const opmVal = document.getElementById('opm-rx-val');
+        const opmStatus = document.getElementById('opm-status-text');
+        const headerBadge = document.getElementById('header-status');
+
+        opmVal.textContent = rx.toFixed(2);
+        document.getElementById('opm-loss-total').textContent = `Loss: ${totalLoss.toFixed(2)} dB`;
+        const wlDesc = state.wavelength === 1310 ? 'Upstream' : (state.wavelength === 1490 ? 'Downstream' : 'Video/RF');
+        document.getElementById('opm-wl-label').textContent = `λ ${state.wavelength} nm (${wlDesc})`;
+
+        opmScreen.className = 'opm-screen';
+        if (state.status === 'normal') {
+          opmStatus.textContent = '● NORMAL / OPTIMAL';
+          headerBadge.className = 'badge status-normal';
+          headerBadge.textContent = `RX: ${rx.toFixed(2)} dBm • NORMAL`;
+          fiberTubeMat.emissive.setHex(0x06b6d4);
+          fiberTubeMat.emissiveIntensity = 0.35;
+          ledPon.material.color.setHex(0x22c55e);
+          ledPon.material.emissive.setHex(0x22c55e);
+        } else if (state.status === 'warn') {
+          opmScreen.classList.add('warn');
+          opmStatus.textContent = '▲ WARNING / REDAMAN LEMAH';
+          headerBadge.className = 'badge status-warn';
+          headerBadge.textContent = `RX: ${rx.toFixed(2)} dBm • WARNING`;
+          fiberTubeMat.emissive.setHex(0xf59e0b);
+          fiberTubeMat.emissiveIntensity = 0.3;
+          ledPon.material.color.setHex(0xf59e0b);
+          ledPon.material.emissive.setHex(0xf59e0b);
+        } else {
+          opmScreen.classList.add('los');
+          const reason = rx > -8 ? 'OVERLOAD' : 'LOS / PUTUS';
+          opmStatus.textContent = `✖ ${reason}`;
+          headerBadge.className = 'badge status-los';
+          headerBadge.textContent = `RX: ${rx.toFixed(2)} dBm • ${reason}`;
+          fiberTubeMat.emissive.setHex(0xef4444);
+          fiberTubeMat.emissiveIntensity = 0.25;
+          ledPon.material.color.setHex(0x334155);
+          ledPon.material.emissive.setHex(0x000000);
+        }
+
+        // Update Link Budget Table
+        document.getElementById('b-tx').textContent = `+${state.txPower.toFixed(2)} dBm`;
+        document.getElementById('b-fiber-lbl').textContent = `Loss Fiber (${state.distanceKm.toFixed(1)} km × ${alpha.toFixed(2)})`;
+        document.getElementById('b-fiber').textContent = `-${lossFiber.toFixed(2)} dB`;
+        document.getElementById('b-split-lbl').textContent = `Loss Splitter (${state.splitterName})`;
+        document.getElementById('b-split').textContent = `-${lossSplitter.toFixed(2)} dB`;
+        document.getElementById('b-splice-lbl').textContent = `Loss Splicing (${state.splices} × 0.1)`;
+        document.getElementById('b-splice').textContent = `-${lossSplice.toFixed(2)} dB`;
+        document.getElementById('b-conn-lbl').textContent = `Loss Konektor (2 × SC/${state.connector})`;
+        document.getElementById('b-conn').textContent = `-${lossConn.toFixed(2)} dB`;
+        document.getElementById('b-mismatch-row').style.display = state.mismatch ? 'table-row' : 'none';
+        document.getElementById('b-mismatch').textContent = `-${lossMismatch.toFixed(2)} dB`;
+        document.getElementById('b-rx').textContent = `${rx.toFixed(2)} dBm`;
+        document.getElementById('b-rx').style.color =
+          state.status === 'normal' ? '#22d3ee' : (state.status === 'warn' ? '#fbbf24' : '#f87171');
+      }
+
+      // ============================================================
+      // CAMERA PRESETS & RAYCASTING
+      // ============================================================
+      let camGoalPos = null;
+      let camGoalTarget = null;
+      let selectedDeviceId = null;
+
+      function moveCamera(pos, target) {
+        camGoalPos = new THREE.Vector3(...pos);
+        camGoalTarget = new THREE.Vector3(...target);
+      }
+
+      const CAM_PRESETS = {
+        reset: { pos: [0, 6.2, 16.5], target: [0, 1.3, 0] },
+        OLT:   { pos: [-9, 3.2, 6.2], target: [-9, 1.8, 0] },
+        ODC:   { pos: [-3, 3.0, 5.8], target: [-3, 1.7, 0] },
+        ODP:   { pos: [3, 4.1, 5.6], target: [3, 3.0, 0.3] },
+        ONT:   { pos: [9, 2.8, 4.8], target: [9, 1.3, 0] },
+        CONN:  { pos: [3, 2.1, 8.6], target: [3, 0.75, 5.2] }
+      };
+
+      const DEVICE_DOCS = {
+        OLT: {
+          title: 'OLT (Optical Line Terminal)',
+          desc: 'Perangkat aktif di Central Office/ISP yang mengubah sinyal elektrik Ethernet menjadi sinyal optik (Tx) menuju jaringan distribusi FTTH.',
+          stat: () => `Tx Power: +${state.txPower.toFixed(1)} dBm • λ ${state.wavelength} nm`
+        },
+        ODC: {
+          title: 'ODC (Optical Distribution Cabinet)',
+          desc: 'Kabinet distribusi luar ruangan tempat terminasi kabel feeder dari OLT dan penempatan splitter pasif utama sebelum disebar ke ODP.',
+          stat: () => `Splitter Aktif: ${state.splitterName} (Loss ~${state.splitterLoss} dB)`
+        },
+        ODP: {
+          title: 'ODP (Optical Distribution Point)',
+          desc: 'Titik distribusi akhir pada tiang/dinding yang menghubungkan kabel distribusi ke kabel drop wire menuju rumah pelanggan.',
+          stat: () => `Konektor: SC/${state.connector}${state.mismatch ? ' (MISMATCH!)' : ''}`
+        },
+        ONT: {
+          title: 'ONT / Modem Pelanggan',
+          desc: 'Perangkat di rumah pelanggan yang menerima sinyal optik (Rx) dari ODP dan mengubahnya kembali menjadi koneksi LAN/WiFi.',
+          stat: () => `Rx Diterima: ${state.rxPower.toFixed(2)} dBm • Status: ${state.status.toUpperCase()}`
+        }
+      };
+
+      const infoCard = document.getElementById('device-info');
+      function showDeviceInfo(id, groupObj) {
+        selectedDeviceId = id;
+        const doc = DEVICE_DOCS[id];
+        document.getElementById('di-title').textContent = doc.title;
+        document.getElementById('di-desc').textContent = doc.desc;
+        document.getElementById('di-stat').textContent = doc.stat();
+        infoCard.classList.add('visible');
+        highlightRing.position.x = groupObj.position.x;
+        highlightRing.visible = true;
+      }
+
+      document.getElementById('di-close').addEventListener('click', () => {
+        infoCard.classList.remove('visible');
+        highlightRing.visible = false;
+      });
+      document.getElementById('di-focus-btn').addEventListener('click', () => {
+        if (selectedDeviceId && CAM_PRESETS[selectedDeviceId]) {
+          moveCamera(CAM_PRESETS[selectedDeviceId].pos, CAM_PRESETS[selectedDeviceId].target);
+        }
+      });
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickableGroups, true);
+        if (hits.length > 0) {
+          let obj = hits[0].object;
+          while (obj && !obj.userData.id) obj = obj.parent;
+          if (obj && obj.userData.id) {
+            showDeviceInfo(obj.userData.id, obj);
+          }
+        }
+      });
+
+      // Camera buttons
+      function setActiveCamBtn(id) {
+        document.querySelectorAll('.cam-controls .cam-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+      }
+      document.getElementById('cam-reset').addEventListener('click', () => { setActiveCamBtn('cam-reset'); moveCamera(CAM_PRESETS.reset.pos, CAM_PRESETS.reset.target); });
+      document.getElementById('cam-olt').addEventListener('click', () => { setActiveCamBtn('cam-olt'); moveCamera(CAM_PRESETS.OLT.pos, CAM_PRESETS.OLT.target); showDeviceInfo('OLT', oltGroup); });
+      document.getElementById('cam-odc').addEventListener('click', () => { setActiveCamBtn('cam-odc'); moveCamera(CAM_PRESETS.ODC.pos, CAM_PRESETS.ODC.target); showDeviceInfo('ODC', odcGroup); });
+      document.getElementById('cam-odp').addEventListener('click', () => { setActiveCamBtn('cam-odp'); moveCamera(CAM_PRESETS.ODP.pos, CAM_PRESETS.ODP.target); showDeviceInfo('ODP', odpGroup); });
+      document.getElementById('cam-ont').addEventListener('click', () => { setActiveCamBtn('cam-ont'); moveCamera(CAM_PRESETS.ONT.pos, CAM_PRESETS.ONT.target); showDeviceInfo('ONT', ontGroup); });
+      document.getElementById('cam-conn').addEventListener('click', () => { setActiveCamBtn('cam-conn'); moveCamera(CAM_PRESETS.CONN.pos, CAM_PRESETS.CONN.target); });
+
+      // ============================================================
+      // EVENT LISTENERS KONTROL
+      // ============================================================
+      document.getElementById('inp-tx').addEventListener('input', (e) => {
+        state.txPower = parseFloat(e.target.value);
+        document.getElementById('lbl-tx').textContent = `+${state.txPower.toFixed(1)} dBm`;
+        recalc();
+      });
+
+      document.getElementById('inp-dist').addEventListener('input', (e) => {
+        state.distanceKm = parseFloat(e.target.value);
+        document.getElementById('lbl-dist').textContent = state.distanceKm < 1 ? `${Math.round(state.distanceKm * 1000)} m` : `${state.distanceKm.toFixed(1)} km`;
+        recalc();
+      });
+
+      document.getElementById('inp-split').addEventListener('change', (e) => {
+        state.splitterLoss = parseFloat(e.target.value);
+        state.splitterName = e.target.options[e.target.selectedIndex].text.split(' ')[0];
+        document.getElementById('lbl-split').textContent = `${state.splitterName} (~${state.splitterLoss} dB)`;
+        recalc();
+      });
+
+      document.getElementById('inp-splice').addEventListener('input', (e) => {
+        state.splices = parseInt(e.target.value, 10);
+        document.getElementById('lbl-splice').textContent = `${state.splices} titik (${(state.splices * 0.1).toFixed(1)} dB)`;
+        recalc();
+      });
+
+      document.querySelectorAll('.wl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.wl-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.wavelength = parseInt(btn.dataset.wl, 10);
+          recalc();
+        });
+      });
+
+      const btnApc = document.getElementById('btn-apc');
+      const btnUpc = document.getElementById('btn-upc');
+      const btnMismatch = document.getElementById('btn-mismatch');
+      const connNote = document.getElementById('conn-note');
+
+      function updateConnUI() {
+        btnApc.classList.toggle('active', state.connector === 'APC');
+        btnUpc.classList.toggle('active', state.connector === 'UPC');
+        btnMismatch.classList.toggle('active', state.mismatch);
+        if (state.mismatch) {
+          connNote.className = 'conn-note danger';
+          connNote.innerHTML = '<strong>⚠️ PERINGATAN MISMATCH (APC ↔ UPC):</strong> Menghubungkan ujung miring 8° (hijau) ke ujung datar 0° (biru) menimbulkan celah udara yang menyebabkan <em>return loss</em> buruk dan redaman melonjak <strong>+5.5 dB</strong>!';
+        } else if (state.connector === 'APC') {
+          connNote.className = 'conn-note';
+          connNote.innerHTML = '<strong>SC/APC (Hijau - 8°):</strong> Ujung ferrule miring 8° memantulkan cahaya ke cladding sehingga <em>return loss</em> sangat kecil (≥ 60 dB). Ideal untuk FTTH/GPON.';
+        } else {
+          connNote.className = 'conn-note';
+          connNote.innerHTML = '<strong>SC/UPC (Biru - 0°):</strong> Ujung ferrule datar 0° cocok untuk koneksi data/LAN optik jarak pendek dengan <em>return loss</em> sekitar ≥ 50 dB.';
+        }
+      }
+
+      btnApc.addEventListener('click', () => { state.connector = 'APC'; updateConnUI(); recalc(); });
+      btnUpc.addEventListener('click', () => { state.connector = 'UPC'; updateConnUI(); recalc(); });
+      btnMismatch.addEventListener('click', () => { state.mismatch = !state.mismatch; updateConnUI(); recalc(); });
+
+      // ============================================================
+      // ANIMATION LOOP
+      // ============================================================
+      const clock = new THREE.Clock();
+      let elapsed = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        elapsed += dt;
+
+        // OLT LEDs subtle blink
+        oltLeds.forEach((led, i) => {
+          const on = Math.sin(elapsed * (3 + i * 0.7)) > -0.2;
+          led.material.emissiveIntensity = on ? 1.8 : 0.2;
+        });
+
+        // ONT LOS blink when LOS
+        if (state.status === 'los') {
+          const blink = Math.sin(elapsed * 8) > 0;
+          ledLos.material.color.setHex(blink ? 0xef4444 : 0x334155);
+          ledLos.material.emissive.setHex(blink ? 0xef4444 : 0x000000);
+          ledLos.material.emissiveIntensity = blink ? 2.2 : 0;
+        } else {
+          ledLos.material.color.setHex(0x334155);
+          ledLos.material.emissive.setHex(0x000000);
+        }
+
+        // Light pulses along fiber curve
+        const isAlive = state.status !== 'los';
+        const speed = state.status === 'normal' ? 0.22 : (state.status === 'warn' ? 0.12 : 0);
+        pulses.forEach(p => {
+          if (isAlive) {
+            p.t = (p.t + dt * speed) % 1;
+            p.mesh.visible = true;
+            p.mesh.material.color.setHex(state.status === 'normal' ? 0x22d3ee : 0xfbbf24);
+          } else {
+            p.mesh.visible = false;
+          }
+          fiberCurve.getPointAt(p.t, p.mesh.position);
+        });
+
+        // Smooth camera lerp
+        if (camGoalPos && camGoalTarget) {
+          camera.position.lerp(camGoalPos, Math.min(1, dt * 5));
+          controls.target.lerp(camGoalTarget, Math.min(1, dt * 5));
+          if (camera.position.distanceTo(camGoalPos) < 0.05) {
+            camGoalPos = null;
+            camGoalTarget = null;
+          }
+        }
+
+        // Highlight ring subtle pulse
+        if (highlightRing.visible) {
+          const s = 1 + Math.sin(elapsed * 4) * 0.04;
+          highlightRing.scale.set(s, s, 1);
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      // Init
+      recalc();
+      updateConnUI();
+      animate();
+    })();
+  </script>
+</body>
+</html>

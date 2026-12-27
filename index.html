@@ -1,0 +1,1216 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TKJLab 3D Portal — Hub Lab Praktik Jaringan 3D</title>
+
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET (PURE CSS, ZERO EXTERNAL CSS DEPENDENCIES)
+       ===================================================================== */
+    :root {
+      --bg-base: #070b14;
+      --bg-elevated: #0d1424;
+      --card-bg: rgba(15, 23, 42, 0.82);
+      --card-hover: rgba(20, 32, 58, 0.96);
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --text-main: #f8fafc;
+      --text-soft: #cbd5e1;
+      --text-muted: #94a3b8;
+      --cyan: #22d3ee;
+      --cyan-deep: #06b6d4;
+      --blue: #2563eb;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(6, 182, 212, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.16), transparent 40%),
+        var(--bg-base);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* =====================================================================
+       HEADER & TOOLBAR
+       ===================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(7, 11, 20, 0.84);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan-deep), var(--blue));
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 22px rgba(6, 182, 212, 0.25);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-tagline {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text-soft);
+    }
+
+    .pill-ready {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .pill-offline {
+      color: #67e8f9;
+      border-color: rgba(34, 211, 238, 0.35);
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    .dot-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+    }
+
+    /* =====================================================================
+       HERO & FILTER BAR
+       ===================================================================== */
+    .hero {
+      padding: 36px 0 20px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: end;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(26px, 4.4vw, 40px);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .hero-title span {
+      background: linear-gradient(90deg, #67e8f9, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-desc {
+      margin: 10px 0 0;
+      max-width: 68ch;
+      color: var(--text-soft);
+      font-size: 14.5px;
+    }
+
+    .metrics-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .metric-chip {
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .metric-chip strong {
+      color: #fff;
+      font-family: var(--font-mono);
+    }
+
+    .controls-box {
+      margin-top: 22px;
+      padding: 14px;
+      border-radius: var(--radius-lg);
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 280px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 12px 10px 38px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: rgba(2, 6, 23, 0.72);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+    }
+
+    .result-count {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text-soft);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: rgba(148, 163, 184, 0.45);
+      color: #fff;
+    }
+
+    .filter-btn.active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.24), rgba(37, 99, 235, 0.28));
+      border-color: var(--border-strong);
+      color: #fff;
+    }
+
+    /* =====================================================================
+       LAB GRID & CARDS
+       ===================================================================== */
+    .section-labs {
+      padding: 10px 0 44px;
+    }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .lab-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px;
+      border-radius: var(--radius-lg);
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .lab-card:hover {
+      transform: translateY(-3px);
+      background: var(--card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .lab-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lab-cat {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .lab-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      border: 1px solid var(--border-subtle);
+      background: rgba(30, 41, 59, 0.75);
+      color: var(--text-soft);
+    }
+
+    .badge-jp {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .lab-title {
+      margin: 6px 0 6px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .lab-desc {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-soft);
+    }
+
+    .lab-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+    }
+
+    .lab-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan-deep), var(--blue));
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.22);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.78);
+      color: var(--text-main);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-strong);
+      background: rgba(51, 65, 85, 0.85);
+    }
+
+    .empty-results {
+      padding: 36px 20px;
+      text-align: center;
+      border-radius: var(--radius-lg);
+      border: 1px dashed var(--border-subtle);
+      background: rgba(15, 23, 42, 0.5);
+      color: var(--text-muted);
+    }
+
+    /* =====================================================================
+       LKPD & LOCAL HOSTING GUIDE
+       ===================================================================== */
+    .guide-section {
+      padding: 12px 0 64px;
+    }
+
+    .guide-box {
+      border-radius: var(--radius-lg);
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      padding: 22px;
+    }
+
+    .guide-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .guide-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .guide-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .copy-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .guide-card {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .guide-card h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--cyan);
+      font-family: var(--font-mono);
+    }
+
+    .guide-card ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    .guide-card li + li {
+      margin-top: 6px;
+    }
+
+    pre.code-block {
+      margin: 14px 0 0;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: #020617;
+      border: 1px solid #1e293b;
+      color: #7dd3fc;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 90;
+      padding: 10px 15px;
+      border-radius: var(--radius-md);
+      background: #0f172a;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =====================================================================
+       3D MINI-PREVIEW MODAL
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 760px;
+      border-radius: var(--radius-lg);
+      background: #0d1424;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .btn-close {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: rgba(30, 41, 59, 0.75);
+      color: #fff;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .preview-stage {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      background: #060a13;
+    }
+
+    #preview-canvas-host {
+      width: 100%;
+      height: 100%;
+    }
+
+    .preview-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
+      background: #090e1a;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    .preview-fallback.show {
+      display: flex;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .modal-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .lab-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .guide-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .lab-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. HEADER -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+            <rect x="3" y="4" width="18" height="6" rx="1.5"></rect>
+            <rect x="3" y="14" width="18" height="6" rx="1.5"></rect>
+            <circle cx="7" cy="7" r="1" fill="#fff"></circle>
+            <circle cx="7" cy="17" r="1" fill="#fff"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">TKJLab 3D Portal</h1>
+          <p class="brand-tagline">Pusat Simulasi Praktik Jaringan &amp; Perangkat Keras SMK</p>
+        </div>
+      </div>
+
+      <div class="status-group">
+        <span class="pill pill-ready"><span class="dot-pulse"></span>Siap Praktik</span>
+        <span class="pill pill-offline">Offline-Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. HERO + SEARCH + CATEGORY FILTER -->
+  <main class="container">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-eyebrow">Kurikulum SMK TKJ • WebGL &amp; Three.js</div>
+          <h2 class="hero-title">Eksplorasi Laboratorium <span>TKJ 3D</span> dalam Satu Portal</h2>
+          <p class="hero-desc">
+            Pilih modul praktik interaktif untuk inspeksi rack server, pengkabelan terstruktur, topologi jaringan,
+            perakitan komputer, jalur fiber optic FTTH, hingga simulasi troubleshooting.
+          </p>
+          <div class="metrics-row">
+            <div class="metric-chip"><strong>6</strong> Modul Lab 3D</div>
+            <div class="metric-chip"><strong>0</strong> Ketergantungan Tailwind CDN</div>
+            <div class="metric-chip"><strong>LKPD</strong> Terstruktur &amp; Lokal</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-box">
+        <div class="controls-top">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="search-input"
+              class="search-input"
+              type="search"
+              placeholder="Cari lab 3D (contoh: perakitan komputer, rack, UTP, FTTH)..."
+              aria-label="Cari lab 3D"
+            />
+          </div>
+          <span id="result-count" class="result-count">Menampilkan 6 dari 6 lab</span>
+        </div>
+
+        <div id="filter-tabs" class="filter-tabs" role="tablist" aria-label="Filter kategori lab">
+          <button class="filter-btn active" data-category="all" type="button">Semua</button>
+          <button class="filter-btn" data-category="rack" type="button">Rack &amp; Server</button>
+          <button class="filter-btn" data-category="cable" type="button">Pengkabelan &amp; Fiber</button>
+          <button class="filter-btn" data-category="hardware" type="button">Hardware PC</button>
+          <button class="filter-btn" data-category="topology" type="button">Topologi &amp; Diagnostik</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. GRID 6 LAB 3D -->
+    <section class="section-labs" aria-label="Daftar Modul Lab 3D">
+      <div id="lab-grid" class="lab-grid"></div>
+      <div id="empty-results" class="empty-results" style="display:none;">
+        Tidak ada lab 3D yang cocok dengan kata kunci atau filter tersebut.
+      </div>
+    </section>
+
+    <!-- 4. PANDUAN INTEGRASI LKPD & HOSTING LOKAL -->
+    <section id="panduan-lokal" class="guide-section" aria-label="Panduan Integrasi LKPD dan Hosting Lokal">
+      <div class="guide-box">
+        <div class="guide-head">
+          <div>
+            <h2 class="guide-title">Panduan Integrasi LKPD &amp; Hosting Lokal</h2>
+            <p class="guide-sub">Siap di-deploy di server lokal lab (LXC/Proxmox), Raspberry Pi, atau Nginx reverse proxy.</p>
+          </div>
+          <div class="copy-actions">
+            <button id="btn-copy-manifest" class="btn btn-secondary" type="button">Salin Manifest JSON</button>
+            <button id="btn-copy-nginx" class="btn btn-primary" type="button">Salin Config Nginx</button>
+          </div>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-card">
+            <h3>Struktur Folder Offline (./libs/three/)</h3>
+            <ul>
+              <li><code>index.html</code> — Portal hub utama ini.</li>
+              <li><code>labs/perakitan-komputer-3d.html</code> — Lab Perakitan Komputer 3D.</li>
+              <li><code>libs/three/three.module.js</code> — Modul inti Three.js lokal.</li>
+              <li><code>libs/three/jsm/controls/OrbitControls.js</code> — Kontrol kamera orbit.</li>
+            </ul>
+          </div>
+          <div class="guide-card">
+            <h3>Alur Checkpoint LKPD di Kelas</h3>
+            <ul>
+              <li><strong>Fase Orientasi:</strong> Buka Pratinjau 3D untuk mengenali bentuk fisik perangkat.</li>
+              <li><strong>Fase Eksplorasi:</strong> Masuk ke lab penuh, cek IP/port, dan uji daya/ping.</li>
+              <li><strong>Fase Evaluasi:</strong> Gunakan mode troubleshooting untuk mencatat akar masalah.</li>
+            </ul>
+          </div>
+        </div>
+
+        <pre id="nginx-snippet" class="code-block">server {
+    listen 80;
+    server_name tkjlab-3d.local;
+    root /var/www/tkjlab-3d;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location ~* \.(js|mjs)$ {
+        add_header Content-Type application/javascript;
+        expires 7d;
+    }
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- 5. MODAL PRATINJAU 3D CEPAT -->
+  <div id="preview-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title" class="modal-title">Pratinjau 3D</h3>
+          <p id="modal-sub" class="modal-sub">Mini preview Three.js (CDN dengan fallback aman)</p>
+        </div>
+        <button id="btn-close-modal" class="btn-close" type="button" aria-label="Tutup pratinjau">&times;</button>
+      </div>
+
+      <div class="preview-stage">
+        <div id="preview-canvas-host"></div>
+        <div id="preview-fallback" class="preview-fallback">
+          <strong>Pratinjau WebGL tidak tersedia di jaringan/perangkat ini.</strong>
+          <span>Anda tetap dapat membuka halaman lab penuh atau menggunakan mode offline lokal.</span>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="modal-hint">Visualisasi skematik mini — klik "Buka Lab" untuk kontrol penuh.</span>
+        <div class="modal-actions">
+          <button id="btn-modal-close-alt" class="btn btn-secondary" type="button">Tutup</button>
+          <a id="btn-modal-open" class="btn btn-primary" href="labs/perakitan-komputer-3d.html">Buka Lab</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // =====================================================================
+    // DATA 6 LAB 3D
+    // =====================================================================
+    const LABS = [
+      {
+        id: 'perakitan-komputer',
+        title: 'Perakitan Komputer 3D',
+        category: 'hardware',
+        categoryLabel: 'Hardware PC',
+        level: 'X–XI',
+        jp: '2 JP',
+        href: 'perakitan-komputer-3d/',
+        desc: 'Simulasi bongkar-pasang komponen PC secara terurai (Motherboard, CPU, RAM, NVMe, PSU, GPU) lengkap dengan urutan K3/ESD dan cek POST.',
+        tags: ['Exploded View', 'K3/ESD', 'POST'],
+        shape: 'pc',
+        accent: 0x22d3ee
+      },
+      {
+        id: 'crimping-utp',
+        title: 'Crimping Kabel UTP & LAN Tester 3D',
+        category: 'cable',
+        categoryLabel: 'Pengkabelan & Fiber',
+        level: 'X–XI',
+        jp: '2 JP',
+        href: 'crimping-utp-3d/',
+        desc: 'Latihan urutan warna T568A/T568B pada konektor RJ45, simulasi tekanan tang crimping, dan verifikasi pin 1–8 di LAN Tester.',
+        tags: ['T568B', 'RJ45', 'LAN Tester'],
+        shape: 'cable',
+        accent: 0x38bdf8
+      },
+      {
+        id: 'topologi-lab',
+        title: 'Topologi Ruang Lab & Paket Data 3D',
+        category: 'topology',
+        categoryLabel: 'Topologi & Diagnostik',
+        level: 'XI–XII',
+        jp: '3 JP',
+        href: 'topologi-lab-3d/',
+        desc: 'Visualisasi meja siswa, switch akses, router gateway, dan animasi aliran paket ICMP/HTTP antar subnet di ruang praktik.',
+        tags: ['Subnetting', 'Packet Flow', 'LAN'],
+        shape: 'topology',
+        accent: 0x10b981
+      },
+      {
+        id: 'rack-server',
+        title: 'Rack Server 19" 3D',
+        category: 'rack',
+        categoryLabel: 'Rack & Server',
+        level: 'XI–XII',
+        jp: '2 JP',
+        href: 'rack-server/',
+        desc: 'Inspeksi Router Core, Patch Panel, Managed Switch, Server Node, dan UPS lengkap dengan LED dinamis, toggle kabel UTP, serta simulasi ping.',
+        tags: ['19" Rack', 'VLAN', 'Ping'],
+        shape: 'rack',
+        accent: 0xf59e0b
+      },
+      {
+        id: 'ftth-opm',
+        title: 'Jalur Fiber Optic FTTH & OPM 3D',
+        category: 'cable',
+        categoryLabel: 'Pengkabelan & Fiber',
+        level: 'XI–XII',
+        jp: '2 JP',
+        href: 'ftth-opm-3d/',
+        desc: 'Telusuri alur OLT, ODC, ODP, hingga ONT pelanggan, bedakan konektor SC/UPC vs SC/APC, dan pantau estimasi redaman dBm.',
+        tags: ['FTTH', 'SC/APC', 'OPM'],
+        shape: 'fiber',
+        accent: 0x60a5fa
+      },
+      {
+        id: 'troubleshooting-rack',
+        title: 'Mode Troubleshooting Rack Server 3D',
+        category: 'topology',
+        categoryLabel: 'Topologi & Diagnostik',
+        level: 'XII',
+        jp: '2 JP',
+        href: 'troubleshooting-rack/',
+        desc: 'Skenario gangguan terarah—UPS mati, link uplink terputus, atau host offline—untuk melatih diagnostik sistematis siswa.',
+        tags: ['Fault Isolation', 'SLA', 'Audit'],
+        shape: 'troubleshoot',
+        accent: 0xf43f5e
+      }
+    ];
+
+    // =====================================================================
+    // RENDER KARTU, PENCARIAN & FILTER
+    // =====================================================================
+    const gridEl = document.getElementById('lab-grid');
+    const emptyEl = document.getElementById('empty-results');
+    const countEl = document.getElementById('result-count');
+    const searchInput = document.getElementById('search-input');
+    const filterTabs = document.getElementById('filter-tabs');
+
+    let activeCategory = 'all';
+    let searchQuery = '';
+
+    function renderLabs() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = LABS.filter((lab) => {
+        const matchCat = activeCategory === 'all' || lab.category === activeCategory;
+        const matchText =
+          !q ||
+          lab.title.toLowerCase().includes(q) ||
+          lab.desc.toLowerCase().includes(q) ||
+          lab.categoryLabel.toLowerCase().includes(q) ||
+          lab.tags.some((t) => t.toLowerCase().includes(q));
+        return matchCat && matchText;
+      });
+
+      gridEl.innerHTML = '';
+      filtered.forEach((lab) => {
+        const card = document.createElement('article');
+        card.className = 'lab-card';
+        card.innerHTML = `
+          <div>
+            <div class="lab-top">
+              <span class="lab-cat">${lab.categoryLabel}</span>
+              <div class="lab-meta">
+                <span class="badge">${lab.level}</span>
+                <span class="badge badge-jp">${lab.jp}</span>
+              </div>
+            </div>
+            <h3 class="lab-title">${lab.title}</h3>
+            <p class="lab-desc">${lab.desc}</p>
+            <div class="lab-tags">
+              ${lab.tags.map((tag) => `<span class="tag">${tag}</span>`).join('')}
+            </div>
+          </div>
+          <div class="lab-actions">
+            <a class="btn btn-primary" href="${lab.href}">Buka Lab</a>
+            <button class="btn btn-secondary" type="button" data-preview-id="${lab.id}">Pratinjau 3D</button>
+          </div>
+        `;
+        gridEl.appendChild(card);
+      });
+
+      emptyEl.style.display = filtered.length === 0 ? 'block' : 'none';
+      countEl.textContent = `Menampilkan ${filtered.length} dari ${LABS.length} lab`;
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderLabs();
+    });
+
+    filterTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      activeCategory = btn.dataset.category;
+      filterTabs.querySelectorAll('.filter-btn').forEach((el) => {
+        el.classList.toggle('active', el === btn);
+      });
+      renderLabs();
+    });
+
+    // =====================================================================
+    // TOAST & SALIN MANIFEST / NGINX
+    // =====================================================================
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function copyText(text, label) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(`${label} disalin ke clipboard.`)).catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      } catch (_) {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`${label} disalin ke clipboard.`);
+    }
+
+    document.getElementById('btn-copy-manifest').addEventListener('click', () => {
+      const manifest = {
+        portal: 'TKJLab 3D Portal',
+        version: '1.0.0',
+        offlineLibraryPath: './libs/three/three.module.js',
+        labs: LABS.map(({ id, title, category, level, jp, href }) => ({
+          id, title, category, level, jp, href
+        }))
+      };
+      copyText(JSON.stringify(manifest, null, 2), 'Manifest JSON');
+    });
+
+    document.getElementById('btn-copy-nginx').addEventListener('click', () => {
+      const nginxText = document.getElementById('nginx-snippet').textContent;
+      copyText(nginxText, 'Konfigurasi Nginx');
+    });
+
+    // =====================================================================
+    // MODAL MINI-PREVIEW THREE.JS (VIA CDN + FALLBACK AMAN)
+    // =====================================================================
+    const modal = document.getElementById('preview-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalSub = document.getElementById('modal-sub');
+    const modalOpen = document.getElementById('btn-modal-open');
+    const hostEl = document.getElementById('preview-canvas-host');
+    const fallbackEl = document.getElementById('preview-fallback');
+
+    let previewState = null;
+
+    async function mountMiniPreview(lab) {
+      hostEl.innerHTML = '';
+      fallbackEl.classList.remove('show');
+
+      if (previewState && previewState.cleanup) {
+        previewState.cleanup();
+        previewState = null;
+      }
+
+      try {
+        const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+        const width = hostEl.clientWidth || 720;
+        const height = hostEl.clientHeight || 340;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x060a13);
+
+        const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 50);
+        camera.position.set(2.4, 1.8, 3.2);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        hostEl.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0xcbd5e1, 0.8));
+        const dir = new THREE.DirectionalLight(0xffffff, 1.4);
+        dir.position.set(3, 4, 3);
+        scene.add(dir);
+
+        const group = new THREE.Group();
+        const accentMat = new THREE.MeshStandardMaterial({ color: lab.accent, roughness: 0.35, metalness: 0.4 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.5 });
+
+        if (lab.shape === 'rack' || lab.shape === 'troubleshoot') {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.9, 1.0), darkMat);
+          group.add(frame);
+          for (let i = -2; i <= 2; i++) {
+            const unit = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 1.05), i === 0 && lab.shape === 'troubleshoot' ? new THREE.MeshStandardMaterial({ color: 0xf43f5e }) : accentMat);
+            unit.position.y = i * 0.32;
+            group.add(unit);
+          }
+        } else if (lab.shape === 'cable' || lab.shape === 'fiber') {
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-1.3, -0.3, 0),
+            new THREE.Vector3(-0.4, 0.65, 0.35),
+            new THREE.Vector3(0.5, -0.55, -0.25),
+            new THREE.Vector3(1.3, 0.35, 0)
+          ]);
+          const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.14, 16, false), accentMat);
+          group.add(tube);
+        } else {
+          const core = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 0.9), darkMat);
+          group.add(core);
+          const plate = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.14, 1.25), accentMat);
+          plate.position.set(0, 0.25, 0.32);
+          group.add(plate);
+        }
+
+        scene.add(group);
+        const grid = new THREE.GridHelper(6, 12, 0x1e3a5f, 0x0f172a);
+        grid.position.y = -1.15;
+        scene.add(grid);
+
+        let rafId = 0;
+        const tick = () => {
+          rafId = requestAnimationFrame(tick);
+          group.rotation.y += 0.012;
+          renderer.render(scene, camera);
+        };
+        tick();
+
+        previewState = {
+          cleanup: () => {
+            cancelAnimationFrame(rafId);
+            renderer.dispose();
+          }
+        };
+      } catch (_) {
+        fallbackEl.classList.add('show');
+      }
+    }
+
+    function openModal(lab) {
+      modalTitle.textContent = lab.title;
+      modalSub.textContent = `${lab.categoryLabel} • Kelas ${lab.level} • ${lab.jp}`;
+      modalOpen.href = lab.href;
+      modal.classList.add('open');
+      mountMiniPreview(lab);
+    }
+
+    function closeModal() {
+      modal.classList.remove('open');
+      if (previewState && previewState.cleanup) {
+        previewState.cleanup();
+        previewState = null;
+      }
+    }
+
+    gridEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-preview-id]');
+      if (!btn) return;
+      const lab = LABS.find((item) => item.id === btn.dataset.previewId);
+      if (lab) openModal(lab);
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    document.getElementById('btn-modal-close-alt').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    // Render awal
+    renderLabs();
+  </script>
+</body>
+</html>
